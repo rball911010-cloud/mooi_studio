@@ -6,19 +6,21 @@
   <title>MOOI|沐意美睫線上預約</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script src="shared.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --ink: #5A4038;
-      --ink-soft: #A3877B;
+      --ink-soft: #8C6E62;
       --bg: #FFF3EE;
       --bg-alt: #FFE6DC;
       --card: #FFFFFF;
       --line: #FFDCCF;
       --accent: #E0A458;
       --accent-deep: #C6852E;
+      --accent-text: #9A6420;
       --peach: #C6852E;
       --mint: #6FCDB0;
       --mint-tint: #E7F8F1;
@@ -42,9 +44,11 @@
       line-height: 1.6;
     }
 
+    :focus-visible { outline: 3px solid var(--accent-deep); outline-offset: 2px; }
+
     .brand { text-align: center; margin-bottom: 30px; }
     .brand .sparkle { font-size: 26px; letter-spacing: 10px; display: block; margin-bottom: 6px; }
-    h2.title {
+    h1.title {
       font-family: 'Baloo 2', 'Noto Sans TC', sans-serif;
       font-weight: 800;
       font-size: 27px;
@@ -89,13 +93,15 @@
 
     .form-group { margin-bottom: 16px; }
     .form-group:last-child { margin-bottom: 0; }
-    label {
+    label, .field-label, legend {
       display: block;
       margin-bottom: 7px;
       font-weight: 700;
       font-size: 13.5px;
       color: var(--ink-soft);
     }
+    fieldset.plain { border: none; margin: 0; padding: 0; min-width: 0; }
+    legend { padding: 0; }
     input[type="text"], input[type="tel"], input[type="date"], select {
       width: 100%;
       padding: 12px 14px;
@@ -103,7 +109,7 @@
       background: #FFFCFB;
       border-radius: 14px;
       font-family: inherit;
-      font-size: 15px;
+      font-size: 16px;
       color: var(--ink);
       transition: border-color .18s ease, box-shadow .18s ease;
     }
@@ -112,11 +118,15 @@
       border-color: var(--accent);
       box-shadow: 0 0 0 4px rgba(224,164,88,0.18);
     }
-    input::placeholder { color: #D6B7AC; }
+    input[aria-invalid="true"] { border-color: var(--coral); }
+    input::placeholder { color: #C9A79B; }
+    .field-error { display: none; color: #B04A3F; font-size: 12.5px; font-weight: 600; margin: 6px 2px 0; }
 
-    .quick-fill {
+    .quick-fill, .link-btn {
+      font-family: inherit;
+      border: none;
       font-size: 12px;
-      color: var(--accent-deep);
+      color: var(--accent-text);
       cursor: pointer;
       font-weight: 700;
       margin-left: auto;
@@ -129,12 +139,13 @@
       transition: transform .15s ease;
     }
     .quick-fill:hover { transform: scale(1.05); }
+    .link-btn { background: none; padding: 0; margin: 0; font-size: inherit; text-decoration: underline; }
 
     .history-note {
       display: none;
       margin-top: 10px;
       background: var(--bg-alt);
-      color: var(--accent-deep);
+      color: var(--accent-text);
       font-size: 13px;
       font-weight: 600;
       padding: 10px 14px;
@@ -145,20 +156,24 @@
     .calendar-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
     .btn-nav {
       background: var(--bg-alt); color: var(--accent-deep); border: none;
-      width: 32px; height: 32px; border-radius: 999px; font-size: 16px; font-weight: 700;
+      width: 36px; height: 36px; border-radius: 999px; font-size: 18px; font-weight: 700;
       cursor: pointer; display: flex; align-items: center; justify-content: center;
       transition: transform .15s ease;
     }
-    .btn-nav:hover { transform: scale(1.12); }
+    .btn-nav:hover:not(:disabled) { transform: scale(1.12); }
+    .btn-nav:disabled { opacity: .35; cursor: default; }
     .month-label { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 16px; color: var(--ink); }
 
     .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
-    .calendar-weekday { text-align: center; font-size: 10.5px; font-weight: 700; color: var(--ink-soft); padding-bottom: 4px; }
+    .calendar-weekday { text-align: center; font-size: 11px; font-weight: 700; color: var(--ink-soft); padding-bottom: 4px; }
     .calendar-day {
+      font: inherit;
+      color: inherit;
       min-height: 54px;
+      width: 100%;
       border-radius: 11px;
       border: 2px solid var(--line);
-      padding: 5px 4px;
+      padding: 5px 2px;
       cursor: pointer;
       background: #FFFCFB;
       display: flex;
@@ -166,18 +181,23 @@
       align-items: center;
       transition: all .15s ease;
     }
-    .calendar-day:hover { transform: translateY(-2px) scale(1.03); }
+    .calendar-day:hover:not(:disabled) { transform: translateY(-2px) scale(1.03); }
+    .calendar-day:disabled { cursor: default; }
     .calendar-day.empty { visibility: hidden; cursor: default; }
-    .calendar-day .day-num { font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 12.5px; color: var(--ink); }
-    .calendar-day .day-status { font-size: 9px; margin-top: auto; font-weight: 700; }
+    .calendar-day .day-num { font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 13px; color: var(--ink); }
+    .calendar-day .day-status { font-size: 9.5px; margin-top: auto; font-weight: 700; }
     .calendar-day.today { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(224,164,88,0.25); }
+    .calendar-day.cal-unavailable { background: var(--coral-tint); border-color: var(--coral); }
+    .calendar-day.cal-unavailable .day-status { color: #B04A3F; }
+    .calendar-day.cal-closed { background: #F7F1EE; border-color: #EEE2DC; }
+    .calendar-day.cal-closed .day-status { color: var(--ink-soft); }
+    .calendar-day.cal-open { background: var(--mint-tint); border-color: var(--mint); }
+    .calendar-day.cal-open .day-status { color: #2F6B57; }
+    .calendar-day.cal-past { opacity: 0.4; }
     .calendar-day.selected { background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%); border-color: var(--accent-deep); }
     .calendar-day.selected .day-num, .calendar-day.selected .day-status { color: #fff; }
-    .calendar-day.cal-unavailable { background: var(--coral-tint); border-color: var(--coral); cursor: default; }
-    .calendar-day.cal-unavailable .day-status { color: #B04A3F; }
-    .calendar-day.cal-open { background: var(--mint-tint); border-color: var(--mint); }
-    .calendar-day.cal-open .day-status { color: #3E7A66; }
-    .calendar-day.cal-past { opacity: 0.4; cursor: default; }
+
+    .picked-date { font-size: 13.5px; font-weight: 700; color: var(--accent-text); margin: 14px 0 6px; min-height: 1em; }
 
     .slot-grid {
       display: grid;
@@ -186,13 +206,15 @@
       margin-top: 10px;
     }
     .slot-btn {
+      font-family: inherit;
+      width: 100%;
       padding: 13px 6px;
       border: 2px solid var(--line);
       background: #FFFCFB;
       border-radius: 14px;
       cursor: pointer;
       text-align: center;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 600;
       color: var(--ink);
       transition: all .16s ease;
@@ -204,12 +226,6 @@
       border-color: var(--accent-deep);
       font-weight: 700;
       box-shadow: 0 6px 14px -6px rgba(198,133,46,0.6);
-    }
-    .slot-btn.disabled {
-      background: var(--bg-alt);
-      color: #E0B8AC;
-      cursor: not-allowed;
-      border-style: dashed;
     }
 
     .option-item {
@@ -229,19 +245,32 @@
       color: var(--ink);
       cursor: pointer;
       margin-bottom: 0;
+      font-size: 14.5px;
     }
-    .option-item input[type="radio"], .option-item input[type="checkbox"] {
+    .option-item input[type="radio"], .option-item input[type="checkbox"], .consent input {
       width: 18px; height: 18px;
       accent-color: var(--accent-deep);
       cursor: pointer;
+      flex-shrink: 0;
     }
     .option-item .price {
       font-family: 'Baloo 2', sans-serif;
       font-weight: 700;
-      color: var(--accent-deep);
+      color: var(--accent-text);
       font-size: 14px;
       white-space: nowrap;
     }
+    .style-missing { font-size: 12.5px; color: #B04A3F; background: var(--coral-tint); padding: 8px 12px; border-radius: 12px; margin-bottom: 8px; }
+
+    /* 預約須知 */
+    .notice-list { margin: 0 0 16px; padding: 14px 16px 14px 34px; background: var(--bg-alt); border-radius: 16px; font-size: 13.5px; line-height: 1.85; }
+    .notice-list li::marker { color: var(--accent-deep); }
+    .consent {
+      display: flex; gap: 10px; align-items: flex-start;
+      font-size: 13.5px; font-weight: 600; color: var(--ink);
+      margin: 0; cursor: pointer;
+    }
+    .consent input { margin-top: 3px; }
 
     .total-row {
       display: flex;
@@ -252,6 +281,7 @@
       border-bottom: 2px dashed var(--line);
     }
     .total-label { font-size: 14px; color: var(--ink-soft); font-weight: 700; }
+    .discount-badge { display: none; color: #2F8A6E; font-weight: 700; margin-left: 6px; }
     .total-value {
       font-family: 'Baloo 2', sans-serif;
       font-size: 28px;
@@ -259,32 +289,35 @@
       color: var(--accent-deep);
     }
     .total-value .currency { font-size: 15px; color: var(--peach); margin-right: 3px; }
+    .total-value .orig { font-size: 14px; color: var(--ink-soft); text-decoration: line-through; margin-right: 8px; font-weight: 600; }
 
     .btn-submit {
+      display: block;
+      text-align: center;
+      text-decoration: none;
       width: 100%;
       background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
       color: #fff;
-      padding: 16px;
+      padding: 15px;
       border: none;
       border-radius: 999px;
       font-size: 16px;
       font-weight: 700;
       letter-spacing: 0.03em;
-      font-family: 'Baloo 2', sans-serif;
+      font-family: 'Baloo 2', 'Noto Sans TC', sans-serif;
       cursor: pointer;
       box-shadow: 0 10px 22px -8px rgba(198,133,46,0.6);
-      transition: transform .15s ease, box-shadow .15s ease;
+      transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
     }
-    .btn-submit:hover { transform: translateY(-2px) scale(1.01); }
-    .btn-submit:active { transform: translateY(0) scale(0.99); }
+    .btn-submit:hover:not(:disabled) { transform: translateY(-2px) scale(1.01); }
+    .btn-submit:active:not(:disabled) { transform: translateY(0) scale(0.99); }
+    .btn-submit:disabled { opacity: .6; cursor: wait; }
+    .btn-submit.mint { background: linear-gradient(135deg, var(--mint) 0%, #4FAE90 100%); box-shadow: 0 10px 22px -8px rgba(111,205,176,0.55); }
+    .btn-submit.soft { background: var(--bg-alt); color: var(--accent-text); box-shadow: none; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-row .btn-submit { font-size: 14px; padding: 13px 8px; }
 
     .empty-note { color: var(--ink-soft); font-size: 13.5px; text-align: center; padding: 10px 0; }
-
-    .history-link {
-      text-decoration: underline;
-      cursor: pointer;
-      font-weight: 700;
-    }
 
     .modal-overlay {
       display: none;
@@ -302,7 +335,7 @@
       padding: 28px 24px;
       max-width: 420px;
       width: 100%;
-      max-height: 85vh;
+      max-height: 88vh;
       overflow-y: auto;
       box-shadow: 0 24px 60px -20px rgba(90,64,56,0.5);
       position: relative;
@@ -319,8 +352,8 @@
       background: var(--bg-alt);
       color: var(--ink-soft);
       border: none;
-      width: 28px;
-      height: 28px;
+      width: 32px;
+      height: 32px;
       border-radius: 999px;
       font-size: 14px;
       cursor: pointer;
@@ -328,242 +361,273 @@
       align-items: center;
       justify-content: center;
     }
+    .summary-box { white-space: pre-line; font-size: 14px; line-height: 1.9; background: var(--bg-alt); padding: 14px 16px; border-radius: 14px; margin: 0 0 12px; }
+    .line-status { font-size: 12.5px; color: #2F8A6E; font-weight: 700; margin: 0 0 14px; min-height: 1em; }
+    .modal-actions { display: flex; flex-direction: column; gap: 10px; }
+    .modal-subtitle { font-size: 12.5px; font-weight: 700; color: var(--ink-soft); margin: 6px 0 -2px; }
+
     .history-item {
       padding: 12px 6px;
       border-bottom: 1.5px dashed var(--line);
     }
     .history-item:last-child { border-bottom: none; }
-    .history-item .h-date { font-weight: 700; font-size: 14px; color: var(--ink); }
+    .history-item .h-date { font-weight: 700; font-size: 14px; color: var(--ink); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .history-item .h-date.cancelled { text-decoration: line-through; color: var(--ink-soft); }
     .history-item .h-detail { font-size: 13px; color: var(--ink-soft); margin-top: 3px; }
+    .chip { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; text-decoration: none; display: inline-block; }
+    .st-booked { background: var(--mint-tint); color: #2F6B57; }
+    .st-cancelled { background: #F1ECEA; color: var(--ink-soft); }
+    .st-completed { background: var(--bg-alt); color: var(--accent-text); }
+    .st-noshow { background: var(--coral-tint); color: #B04A3F; }
 
     .h-actions { display: flex; gap: 8px; margin-top: 8px; }
     .btn-mini {
+      font-family: inherit;
       font-size: 12.5px;
       font-weight: 700;
-      padding: 6px 12px;
+      padding: 7px 13px;
       border-radius: 999px;
       border: none;
       cursor: pointer;
       background: var(--bg-alt);
-      color: var(--accent-deep);
+      color: var(--accent-text);
       transition: transform .15s ease;
     }
     .btn-mini:hover { transform: scale(1.05); }
     .btn-mini-danger { background: var(--coral-tint); color: #B04A3F; }
     .h-locked { font-size: 12px; color: var(--ink-soft); margin-top: 6px; }
+    .center { text-align: center; margin-top: 14px; }
   </style>
 </head>
 <body>
 
-  <div class="brand">
-    <span class="sparkle">✨ 🌼 ✨</span>
-    <h2 class="title">MOOI|沐意美睫線上預約</h2>
+  <header class="brand">
+    <span class="sparkle" aria-hidden="true">✨ 🌼 ✨</span>
+    <h1 class="title">MOOI|沐意美睫線上預約</h1>
     <p class="tagline">選定時段，交給我們把細節做好</p>
-  </div>
+  </header>
 
-  <!-- 1. 個人資訊 -->
-  <div class="card">
-    <h3 class="eyebrow">
-      <span class="num">1</span> 個人資訊
-      <span class="quick-fill" id="btnQuickFill" style="display:none;" onclick="loadSavedCustomer()">⚡ 帶入上次資料</span>
-    </h3>
-    <div class="form-group">
-      <label>姓名 *</label>
-      <input type="text" id="custName" placeholder="請輸入姓名" required>
-    </div>
-    <div class="form-group">
-      <label>電話 *</label>
-      <input type="tel" id="custPhone" placeholder="請輸入手機號碼" required onchange="checkReturningCustomer()">
-      <p class="history-note" id="historyNote"></p>
-    </div>
-    <div class="form-group">
-      <label>LINE ID</label>
-      <input type="text" id="custLine" placeholder="方便聯繫溝通（選填）">
-    </div>
-  </div>
-
-  <!-- 2. 月曆與時段選擇 -->
-  <div class="card">
-    <h3 class="eyebrow"><span class="num">2</span> 選擇日期與時段</h3>
-    <div class="form-group">
-      <label>選擇日期 *</label>
-      <div class="calendar-nav">
-        <button type="button" class="btn-nav" onclick="changeCalMonth(-1)">‹</button>
-        <span class="month-label" id="calMonthLabel">載入中...</span>
-        <button type="button" class="btn-nav" onclick="changeCalMonth(1)">›</button>
+  <main>
+    <!-- 1. 個人資訊 -->
+    <section class="card" aria-labelledby="sec1">
+      <h2 class="eyebrow" id="sec1">
+        <span class="num" aria-hidden="true">1</span> 個人資訊
+        <button type="button" class="quick-fill" id="btnQuickFill" style="display:none;" onclick="loadSavedCustomer()">⚡ 帶入上次資料</button>
+      </h2>
+      <div class="form-group">
+        <label for="custName">姓名 *</label>
+        <input type="text" id="custName" placeholder="請輸入姓名" autocomplete="name" required>
       </div>
-      <div class="calendar-grid">
-        <div class="calendar-weekday">日</div>
-        <div class="calendar-weekday">一</div>
-        <div class="calendar-weekday">二</div>
-        <div class="calendar-weekday">三</div>
-        <div class="calendar-weekday">四</div>
-        <div class="calendar-weekday">五</div>
+      <div class="form-group">
+        <label for="custPhone">手機號碼 *</label>
+        <input type="tel" id="custPhone" placeholder="例如 0912345678" inputmode="numeric" autocomplete="tel" maxlength="13" required
+               aria-describedby="phoneError" oninput="onPhoneInput()" onchange="checkReturningCustomer()">
+        <p class="field-error" id="phoneError" role="alert"></p>
+        <div class="history-note" id="historyNote"></div>
+      </div>
+      <div class="form-group">
+        <label for="custLine">LINE ID（選填）</label>
+        <input type="text" id="custLine" placeholder="方便聯繫溝通">
+      </div>
+    </section>
+
+    <!-- 2. 月曆與時段選擇 -->
+    <section class="card" aria-labelledby="sec2">
+      <h2 class="eyebrow" id="sec2"><span class="num" aria-hidden="true">2</span> 選擇日期與時段</h2>
+      <span class="field-label" id="dateLabel">選擇日期 *</span>
+      <div class="calendar-nav">
+        <button type="button" class="btn-nav" id="calPrev" onclick="changeCalMonth(-1)" aria-label="上個月">‹</button>
+        <span class="month-label" id="calMonthLabel" aria-live="polite">載入中...</span>
+        <button type="button" class="btn-nav" id="calNext" onclick="changeCalMonth(1)" aria-label="下個月">›</button>
+      </div>
+      <div class="calendar-grid" aria-hidden="true">
+        <div class="calendar-weekday">日</div><div class="calendar-weekday">一</div><div class="calendar-weekday">二</div>
+        <div class="calendar-weekday">三</div><div class="calendar-weekday">四</div><div class="calendar-weekday">五</div>
         <div class="calendar-weekday">六</div>
       </div>
-      <div class="calendar-grid" id="calendarGrid" style="margin-top: 5px;">
+      <div class="calendar-grid" id="calendarGrid" style="margin-top: 5px;" role="group" aria-labelledby="dateLabel">
         <p class="empty-note" style="grid-column: 1/-1;">載入中...</p>
       </div>
-      <input type="hidden" id="bookingDate">
-    </div>
-    <label>可預約時段 *</label>
-    <div class="slot-grid" id="slotsContainer">
-      <p class="empty-note" style="grid-column: 1/-1;">請先在月曆選擇日期</p>
-    </div>
-  </div>
 
-  <!-- 3. 款式與加購選擇 -->
-  <div class="card">
-    <h3 class="eyebrow"><span class="num">3</span> 款式與加購</h3>
-    <div class="form-group">
-      <label>美睫款式 *</label>
-      <div id="styleOptions">載入中...</div>
-    </div>
-    <div class="form-group" style="margin-top:18px;">
-      <label>加購項目（複選）</label>
-      <div id="addonOptions">載入中...</div>
-    </div>
-  </div>
+      <p class="picked-date" id="pickedDate" aria-live="polite"></p>
+      <span class="field-label" id="slotLabel">可預約時段 *</span>
+      <div class="slot-grid" id="slotsContainer" role="group" aria-labelledby="slotLabel">
+        <p class="empty-note" style="grid-column: 1/-1;">請先在月曆選擇日期</p>
+      </div>
+    </section>
 
-  <!-- 4. 總計與送出 -->
-  <div class="card" id="formCard4">
-    <div class="total-row">
-      <span class="total-label">預計金額 <span id="discountBadge" style="display:none; color: var(--mint); font-weight:700; margin-left:6px;">🎉 舊客9折</span></span>
-      <span class="total-value"><span class="currency">NT$</span><span id="totalPrice">0</span></span>
-    </div>
-    <button class="btn-submit" onclick="submitBooking()">確認並送出預約 🌸</button>
-    <div style="text-align: center; margin-top: 14px;">
-      <span class="history-link" onclick="openHistoryFromButton()">📖 查看我的預約紀錄</span>
-    </div>
-  </div>
+    <!-- 3. 款式與加購選擇 -->
+    <section class="card" aria-labelledby="sec3">
+      <h2 class="eyebrow" id="sec3"><span class="num" aria-hidden="true">3</span> 款式與加購</h2>
+      <fieldset class="plain form-group">
+        <legend>美睫款式 *</legend>
+        <div id="styleOptions" onchange="updateTotal()">載入中...</div>
+      </fieldset>
+      <fieldset class="plain form-group" style="margin-top:18px;">
+        <legend>加購項目（可複選）</legend>
+        <div id="addonOptions" onchange="updateTotal()">載入中...</div>
+      </fieldset>
+    </section>
 
-  <!-- 5. 預約成功彈窗 -->
-  <div class="modal-overlay" id="confirmModal">
-    <div class="modal-inner">
-      <h3 class="eyebrow">🎉 預約成功</h3>
-      <p id="confirmSummary" style="white-space: pre-line; font-size: 14px; line-height: 1.9; background: var(--bg-alt); padding: 14px 16px; border-radius: 14px; margin: 0 0 16px;"></p>
-      <div style="display: flex; flex-direction: column; gap: 10px;">
-        <button class="btn-submit" onclick="sendToLine()">📩 傳送預約資訊到 LINE</button>
-        <button class="btn-submit" style="background: linear-gradient(135deg, var(--mint) 0%, #4FAE90 100%); box-shadow: 0 10px 22px -8px rgba(111,205,176,0.55);" onclick="copySummary()">📋 複製預約摘要</button>
-        <span class="quick-fill" style="align-self: center;" onclick="location.reload()">重新填寫下一筆預約</span>
+    <!-- 4. 預約須知 -->
+    <section class="card" aria-labelledby="sec4">
+      <h2 class="eyebrow" id="sec4"><span class="num" aria-hidden="true">4</span> 預約須知</h2>
+      <!-- ✏️ 這裡的內容可以直接改成店裡的規定 -->
+      <ul class="notice-list">
+        <li>預約時間 <b>24 小時內</b>無法在線上修改或取消，請直接私訊 LINE 官方帳號 <b id="noticeLineId">@525kfdtx</b>。</li>
+        <li>曾到店完成服務的舊客，享 <b>9 折</b>優惠（系統會依手機號碼自動套用）。</li>
+        <li>施作當天請勿畫眼妝、刷睫毛膏；配戴隱形眼鏡的話請先取下。</li>
+        <li>如會遲到，請提前告知，以免影響後面客人的時段。</li>
+      </ul>
+      <label class="consent" for="consentCheck">
+        <input type="checkbox" id="consentCheck">
+        <span>我已閱讀預約須知，並同意店家使用我的姓名、電話與 LINE ID 作為預約聯繫用途。</span>
+      </label>
+    </section>
+
+    <!-- 5. 總計與送出 -->
+    <section class="card" id="formCard5" aria-label="預約金額與送出">
+      <div class="total-row">
+        <span class="total-label">預計金額 <span class="discount-badge" id="discountBadge">🎉 舊客9折</span></span>
+        <span class="total-value" aria-live="polite"><span class="orig" id="origPrice" style="display:none;"></span><span class="currency">NT$</span><span id="totalPrice">0</span></span>
+      </div>
+      <button type="button" class="btn-submit" id="btnSubmit" onclick="submitBooking()">確認並送出預約 🌸</button>
+      <div class="center">
+        <button type="button" class="link-btn" style="color:var(--accent-text); font-size:14px;" onclick="openHistoryFromButton()">📖 查看／修改我的預約</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 預約成功彈窗 -->
+  <div class="modal-overlay" id="confirmModal" data-esc-close="false">
+    <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <h2 class="eyebrow" id="confirmTitle">🎉 預約成功</h2>
+      <p class="summary-box" id="confirmSummary"></p>
+      <p class="line-status" id="lineStatus" aria-live="polite"></p>
+      <div class="modal-actions">
+        <p class="modal-subtitle">📅 加入行事曆，前一天會提醒你</p>
+        <div class="btn-row">
+          <button type="button" class="btn-submit soft" onclick="addToGoogleCalendar()">Google 日曆</button>
+          <button type="button" class="btn-submit soft" onclick="addToOtherCalendar()">iPhone／其他</button>
+        </div>
+        <button type="button" class="btn-submit" onclick="sendToLine()">📩 傳送預約資訊到 LINE</button>
+        <button type="button" class="btn-submit mint" onclick="copySummary()">📋 複製預約摘要</button>
+        <button type="button" class="quick-fill" style="align-self: center; margin: 4px 0 0;" onclick="location.reload()">再預約一筆</button>
       </div>
     </div>
   </div>
 
-  <!-- 6. 預約紀錄彈窗（依電話號碼查詢，含修改／取消） -->
+  <!-- 預約紀錄彈窗 -->
   <div class="modal-overlay" id="historyModal">
-    <div class="modal-inner">
-      <button class="modal-close" onclick="closeHistoryModal()">✕</button>
-      <h3 class="eyebrow">📖 我的預約紀錄</h3>
+    <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+      <button type="button" class="modal-close" onclick="Mooi.closeModal('historyModal')" aria-label="關閉">✕</button>
+      <h2 class="eyebrow" id="historyTitle">📖 我的預約紀錄</h2>
       <div id="historyList"></div>
     </div>
   </div>
 
-  <!-- 7. 修改預約彈窗 -->
+  <!-- 修改預約彈窗 -->
   <div class="modal-overlay" id="editModal">
-    <div class="modal-inner">
-      <button class="modal-close" onclick="closeEditModal()">✕</button>
-      <h3 class="eyebrow">✏️ 修改預約</h3>
+    <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+      <button type="button" class="modal-close" onclick="Mooi.closeModal('editModal')" aria-label="關閉">✕</button>
+      <h2 class="eyebrow" id="editTitle">✏️ 修改預約</h2>
 
-      <label>選擇日期 *</label>
+      <span class="field-label" id="editDateLabel">選擇日期 *</span>
       <div class="calendar-nav">
-        <button type="button" class="btn-nav" onclick="changeEditCalMonth(-1)">‹</button>
-        <span class="month-label" id="editCalMonthLabel">載入中...</span>
-        <button type="button" class="btn-nav" onclick="changeEditCalMonth(1)">›</button>
+        <button type="button" class="btn-nav" id="editCalPrev" onclick="changeEditCalMonth(-1)" aria-label="上個月">‹</button>
+        <span class="month-label" id="editCalMonthLabel" aria-live="polite">載入中...</span>
+        <button type="button" class="btn-nav" onclick="changeEditCalMonth(1)" aria-label="下個月">›</button>
       </div>
-      <div class="calendar-grid">
-        <div class="calendar-weekday">日</div>
-        <div class="calendar-weekday">一</div>
-        <div class="calendar-weekday">二</div>
-        <div class="calendar-weekday">三</div>
-        <div class="calendar-weekday">四</div>
-        <div class="calendar-weekday">五</div>
+      <div class="calendar-grid" aria-hidden="true">
+        <div class="calendar-weekday">日</div><div class="calendar-weekday">一</div><div class="calendar-weekday">二</div>
+        <div class="calendar-weekday">三</div><div class="calendar-weekday">四</div><div class="calendar-weekday">五</div>
         <div class="calendar-weekday">六</div>
       </div>
-      <div class="calendar-grid" id="editCalendarGrid" style="margin-top: 5px;">
+      <div class="calendar-grid" id="editCalendarGrid" style="margin-top: 5px;" role="group" aria-labelledby="editDateLabel">
         <p class="empty-note" style="grid-column: 1/-1;">載入中...</p>
       </div>
 
-      <label style="margin-top:16px; display:block;">可預約時段 *</label>
-      <div class="slot-grid" id="editSlotsContainer">
+      <span class="field-label" id="editSlotLabel" style="margin-top:16px;">可預約時段 *</span>
+      <div class="slot-grid" id="editSlotsContainer" role="group" aria-labelledby="editSlotLabel">
         <p class="empty-note" style="grid-column: 1/-1;">載入中...</p>
       </div>
 
-      <label style="margin-top:16px; display:block;">美睫款式 *</label>
-      <div id="editStyleOptions">載入中...</div>
+      <fieldset class="plain" style="margin-top:16px;">
+        <legend>美睫款式 *</legend>
+        <div id="editStyleOptions" onchange="updateEditTotal()">載入中...</div>
+      </fieldset>
 
-      <label style="margin-top:16px; display:block;">加購項目（複選）</label>
-      <div id="editAddonOptions">載入中...</div>
+      <fieldset class="plain" style="margin-top:16px;">
+        <legend>加購項目（可複選）</legend>
+        <div id="editAddonOptions" onchange="updateEditTotal()">載入中...</div>
+      </fieldset>
 
       <div class="total-row" style="margin-top:18px;">
-        <span class="total-label">預計金額 <span id="editDiscountBadge" style="display:none; color: var(--mint); font-weight:700; margin-left:6px;">🎉 舊客9折</span></span>
-        <span class="total-value"><span class="currency">NT$</span><span id="editTotalPrice">0</span></span>
+        <span class="total-label">預計金額 <span class="discount-badge" id="editDiscountBadge">🎉 舊客9折</span></span>
+        <span class="total-value" aria-live="polite"><span class="currency">NT$</span><span id="editTotalPrice">0</span></span>
       </div>
 
-      <button class="btn-submit" onclick="saveEditBooking()">儲存修改</button>
+      <button type="button" class="btn-submit" id="btnSaveEdit" onclick="saveEditBooking()">儲存修改</button>
     </div>
   </div>
 
   <script>
-    // 🔗 Supabase 連線設定
-    const SUPABASE_URL = 'https://tlnodsjkpvupuxlbkuoy.supabase.co';
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsbm9kc2prcHZ1cHV4bGJrdW95Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0MTk2NzUsImV4cCI6MjEwMTk5NTY3NX0.czGHw2bokxTWga5wvxKlQdUAogkRZV6PkYmMPaYFPEE';
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const M = window.Mooi;
+    const C = M.CONFIG;
+    const esc = M.escapeHtml;
+    const db = M.createSupabase();
+    const $ = id => document.getElementById(id);
 
-    let selectedTimeSlot = '';
-    let selectedStyle = null;
-    let selectedAddons = [];
-    let stylesData = [];
-    let addonsData = [];
+    // ---------- 狀態 ----------
+    const S = {
+      calYear: 0, calMonth: 0, month: { schedules: [], bookings: [] },
+      date: '', time: '', style: null, addons: [],
+      styles: [], addonsList: [],
+      customerBookings: [], returning: false, phoneCheckToken: 0,
+      lineProfile: null, source: 'direct',
+      submitting: false, last: null
+    };
+    const E = {
+      id: null, original: null, calYear: 0, calMonth: 0, month: { schedules: [], bookings: [] },
+      date: '', time: '', style: null, addons: [], returning: false, saving: false
+    };
+    let historyCache = {};
 
-    // 月曆目前顯示的年/月（month 為 0-11）
-    let calYear, calMonth;
+    // ---------- 初始化 ----------
+    window.addEventListener('load', async () => {
+      $('noticeLineId').textContent = C.LINE_OA_ID;
+      S.source = detectTrafficSource();
+      await initLiff();
+      checkSavedCustomer();
+      await fetchStylesAndAddons();
 
-    // 預設常見時段（月曆總覽與時段清單共用）
-    const DEFAULT_SLOTS = ['9:00', '9:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00'];
+      const now = new Date();
+      S.calYear = now.getFullYear();
+      S.calMonth = now.getMonth();
+      await loadMonthCalendar();
 
-    // 👉 每筆預約占用的服務時長：3 小時 = 6 個 30 分鐘時段（含本身）。
-    //    有人訂了 11:00，接下來 11:30～13:30 都會自動變成緩衝時段，下一個可預約時間是 14:00。
-    const SERVICE_DURATION_SLOTS = 6;
-
-    function getBlockedSlots(bookingTime) {
-      const idx = DEFAULT_SLOTS.indexOf(bookingTime);
-      if (idx === -1) return [bookingTime];
-      return DEFAULT_SLOTS.slice(idx, idx + SERVICE_DURATION_SLOTS);
-    }
-
-    // 曾經預約過的老客戶自動打 9 折
-    let isReturningCustomer = false;
-
-    // 👉 預約時間前幾小時內，不讓客人自己修改／取消（要打電話聯繫）
-    const MODIFY_CUTOFF_HOURS = 24;
+      // 自動選第一個還有空位的日期；這個月都滿了就看下個月
+      let first = firstOpenDate();
+      if (!first) {
+        shiftMonth(S, 1);
+        await loadMonthCalendar();
+        first = firstOpenDate();
+      }
+      if (first) selectCalendarDay(first);
+      else $('slotsContainer').innerHTML = `<p class="empty-note" style="grid-column:1/-1;">近期暫無空檔，歡迎私訊 LINE ${esc(C.LINE_OA_ID)} 詢問 🙏</p>`;
+    });
 
     // ---------- LINE 好友身份 (LIFF) ----------
-    const LIFF_ID = 'Y2011072988-Nzr1UAfi';
-    let lineProfile = null; // { userId, displayName, pictureUrl }
-
-    // 你的 LINE 官方帳號 Basic ID（客人手動傳送用）
-    const LINE_OA_ID = '@525kfdtx';
-    let lastBookingSummary = '';
-
-    // 部署好的 send-line-confirmation Edge Function 網址
-    const LINE_PUSH_FUNCTION_URL = 'https://tlnodsjkpvupuxlbkuoy.functions.supabase.co/send-line-confirmation';
-
-    // 👉 你（店家管理員）自己的 LINE userId
-    const ADMIN_LINE_USER_ID = 'YOUR-ADMIN-LINE-USER-ID';
-
     async function initLiff() {
-      if (!LIFF_ID || LIFF_ID === 'YOUR-LIFF-ID') return;
+      if (!C.LIFF_ID || !window.liff) return;
       try {
-        await liff.init({ liffId: LIFF_ID });
+        await liff.init({ liffId: C.LIFF_ID });
         if (liff.isLoggedIn()) {
-          lineProfile = await liff.getProfile();
-          const nameInput = document.getElementById('custName');
-          if (nameInput && !nameInput.value && lineProfile.displayName) {
-            nameInput.value = lineProfile.displayName;
-          }
-          if (new URLSearchParams(window.location.search).get('debug') === '1') {
-            alert('你的 LINE userId：\n' + lineProfile.userId);
+          S.lineProfile = await liff.getProfile();
+          const nameInput = $('custName');
+          if (!nameInput.value && S.lineProfile.displayName) nameInput.value = S.lineProfile.displayName;
+          if (new URLSearchParams(location.search).get('debug') === '1') {
+            M.dialog({ title: '你的 LINE userId', text: '複製下面這串，貼到 shared.js 的 ADMIN_LINE_USER_ID：', input: { value: S.lineProfile.userId }, buttons: [{ label: '關閉', value: true, variant: 'primary' }] });
           }
         } else if (liff.isInClient()) {
           liff.login();
@@ -573,675 +637,622 @@
       }
     }
 
+    function openExternal(url) {
+      try {
+        if (window.liff && liff.isInClient && liff.isInClient()) { liff.openWindow({ url, external: true }); return; }
+      } catch (e) { /* 不在 LINE 裡就用一般方式開 */ }
+      window.open(url, '_blank', 'noopener');
+    }
+
     // ---------- 流量來源判斷 (IG / LINE / 其他) ----------
     function detectTrafficSource() {
-      const params = new URLSearchParams(window.location.search);
-      const fromParam = params.get('source');
+      const fromParam = new URLSearchParams(location.search).get('source');
       if (fromParam) return fromParam;
-
       const ref = document.referrer || '';
       if (ref.includes('instagram.com')) return 'instagram';
-      if (ref.includes('line.me') || ref.includes('liff.line.me')) return 'line';
+      if (ref.includes('line.me')) return 'line';
       if (ref.includes('facebook.com')) return 'facebook';
       if (ref) return 'referral';
       return 'direct';
     }
-    let trafficSource = 'direct';
-    const sourceLabelMap = { line: 'LINE', instagram: 'Instagram', facebook: 'Facebook', direct: '直接連結', referral: '其他連結' };
 
-    // 初始化頁面
-    window.onload = async () => {
-      trafficSource = detectTrafficSource();
-      await initLiff();
-      checkSavedCustomer();
-      await fetchStylesAndAddons();
-
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      calYear = tomorrow.getFullYear();
-      calMonth = tomorrow.getMonth();
-
-      await loadMonthCalendar();
-      selectCalendarDay(tomorrow.toISOString().split('T')[0]);
-    };
-
-    function pad2(n) { return String(n).padStart(2, '0'); }
-
-    // ---------- 修改/取消預約的時間限制小工具 ----------
-    function toDateTime(dateStr, timeStr) {
-      const [h, m] = timeStr.split(':');
-      return new Date(`${dateStr}T${h.padStart(2, '0')}:${(m || '0').padStart(2, '0')}:00`);
+    // ---------- 資料讀取 ----------
+    async function fetchMonth(year, month) {
+      const r = M.monthRange(year, month);
+      const [sch, bk] = await Promise.all([
+        db.from('schedules').select('date, time_slot, is_available').gte('date', r.start).lte('date', r.end),
+        db.from('bookings').select('id, booking_date, booking_time, status').gte('booking_date', r.start).lte('booking_date', r.end).neq('status', 'cancelled')
+      ]);
+      if (sch.error || bk.error) throw (sch.error || bk.error);
+      return { schedules: sch.data || [], bookings: bk.data || [] };
+    }
+    async function fetchDay(dateStr) {
+      const [sch, bk] = await Promise.all([
+        db.from('schedules').select('date, time_slot, is_available').eq('date', dateStr),
+        db.from('bookings').select('id, booking_date, booking_time, status').eq('booking_date', dateStr).neq('status', 'cancelled')
+      ]);
+      if (sch.error || bk.error) throw (sch.error || bk.error);
+      return { schedules: sch.data || [], bookings: bk.data || [] };
     }
 
-    function canModify(dateStr, timeStr) {
-      const bookingDT = toDateTime(dateStr, timeStr);
-      return (bookingDT.getTime() - Date.now()) >= MODIFY_CUTOFF_HOURS * 60 * 60 * 1000;
+    // 月曆格子狀態：可預約／已額滿／休息／已過
+    function dayInfo(dateStr, data, opt = {}) {
+      const isKeep = opt.keepDate === dateStr;
+      if (dateStr < M.localDateStr() && !isKeep) return { cls: 'cal-past', label: '', clickable: false, aria: '已過' };
+      const schedules = data.schedules.filter(s => s.date === dateStr);
+      const bookings = data.bookings.filter(b => b.booking_date === dateStr);
+      const slots = M.computeOpenSlots({ dateStr, schedules, bookings, excludeId: opt.excludeId, keepTime: isKeep ? opt.keepTime : null });
+      if (slots.length) return { cls: 'cal-open', label: '可預約', clickable: true };
+      if (!M.hasAnyOpenSchedule(schedules)) return { cls: 'cal-closed', label: '休息', clickable: false, aria: '未開放' };
+      return { cls: 'cal-unavailable', label: '已額滿', clickable: false };
     }
 
-    // 切換月曆顯示的月份
+    function shiftMonth(obj, delta) {
+      obj.calMonth += delta;
+      if (obj.calMonth < 0) { obj.calMonth = 11; obj.calYear--; }
+      if (obj.calMonth > 11) { obj.calMonth = 0; obj.calYear++; }
+    }
+    function isCurrentOrPastMonth(year, month) {
+      const now = new Date();
+      return year < now.getFullYear() || (year === now.getFullYear() && month <= now.getMonth());
+    }
+
+    // ---------- 主月曆 ----------
+    function renderMainCalendar() {
+      $('calMonthLabel').textContent = M.monthLabel(S.calYear, S.calMonth);
+      $('calPrev').disabled = isCurrentOrPastMonth(S.calYear, S.calMonth);
+      M.renderCalendar($('calendarGrid'), {
+        year: S.calYear, month: S.calMonth, selected: S.date,
+        getDay: d => dayInfo(d, S.month),
+        onSelect: selectCalendarDay
+      });
+    }
+
+    async function loadMonthCalendar() {
+      const grid = $('calendarGrid');
+      grid.innerHTML = '<p class="empty-note" style="grid-column:1/-1;">載入中...</p>';
+      $('calMonthLabel').textContent = M.monthLabel(S.calYear, S.calMonth);
+      const y = S.calYear, m = S.calMonth;
+      try {
+        const data = await fetchMonth(y, m);
+        if (y !== S.calYear || m !== S.calMonth) return; // 使用者已經切到別的月份
+        S.month = data;
+      } catch (e) {
+        grid.innerHTML = '<p class="empty-note" style="grid-column:1/-1;">月曆載入失敗，請重新整理頁面</p>';
+        return;
+      }
+      renderMainCalendar();
+    }
+
     function changeCalMonth(delta) {
-      calMonth += delta;
-      if (calMonth < 0) { calMonth = 11; calYear--; }
-      if (calMonth > 11) { calMonth = 0; calYear++; }
+      if (delta < 0 && isCurrentOrPastMonth(S.calYear, S.calMonth)) return;
+      shiftMonth(S, delta);
       loadMonthCalendar();
     }
 
-    // 載入整月的日期總覽
-    async function loadMonthCalendar() {
-      const grid = document.getElementById('calendarGrid');
-      grid.innerHTML = '<p class="empty-note" style="grid-column:1/-1;">載入中...</p>';
-
-      const monthNames = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
-      document.getElementById('calMonthLabel').textContent = `${calYear} 年 ${monthNames[calMonth]}`;
-
-      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-      const startWeekday = new Date(calYear, calMonth, 1).getDay();
-      const startStr = `${calYear}-${pad2(calMonth + 1)}-01`;
-      const endStr = `${calYear}-${pad2(calMonth + 1)}-${pad2(daysInMonth)}`;
-
-      const { data: dbSchedules } = await supabaseClient.from('schedules').select('*').gte('date', startStr).lte('date', endStr);
-      const { data: dbBookings } = await supabaseClient.from('bookings').select('*').gte('booking_date', startStr).lte('booking_date', endStr).neq('status', 'cancelled');
-
-      const todayStr = new Date().toISOString().split('T')[0];
-      const selectedDate = document.getElementById('bookingDate').value;
-
-      let cells = '';
-      for (let i = 0; i < startWeekday; i++) {
-        cells += `<div class="calendar-day empty"></div>`;
+    function firstOpenDate() {
+      const r = M.monthRange(S.calYear, S.calMonth);
+      for (let d = 1; d <= r.days; d++) {
+        const dateStr = `${S.calYear}-${M.pad2(S.calMonth + 1)}-${M.pad2(d)}`;
+        if (dayInfo(dateStr, S.month).clickable) return dateStr;
       }
-
-      for (let day = 1; day <= daysInMonth; day++) {
-        const dateStr = `${calYear}-${pad2(calMonth + 1)}-${pad2(day)}`;
-        const daySchedules = (dbSchedules || []).filter(s => s.date === dateStr);
-        const dayBookings = (dbBookings || []).filter(b => b.booking_date === dateStr);
-
-        const blockedTimes = new Set();
-        dayBookings.forEach(b => getBlockedSlots(b.booking_time).forEach(t => blockedTimes.add(t)));
-
-        const openTimes = DEFAULT_SLOTS.filter(t => {
-          const sch = daySchedules.find(s => s.time_slot === t);
-          return sch && sch.is_available === true;
-        });
-        const remainingTimes = openTimes.filter(t => !blockedTimes.has(t));
-
-        let statusClass, statusLabel;
-        if (remainingTimes.length === 0) {
-          statusClass = 'cal-unavailable';
-          statusLabel = '已無可預約時段';
-        } else {
-          statusClass = 'cal-open';
-          statusLabel = '可預約';
-        }
-
-        const isPast = dateStr < todayStr;
-        let extraClass = '';
-        if (dateStr === todayStr) extraClass += ' today';
-        if (dateStr === selectedDate) extraClass += ' selected';
-        if (isPast) extraClass += ' cal-past';
-
-        const clickable = statusClass === 'cal-open' && !isPast;
-        const clickHandler = clickable ? `onclick="selectCalendarDay('${dateStr}')"` : '';
-
-        cells += `
-          <div class="calendar-day ${statusClass}${extraClass}" ${clickHandler}>
-            <div class="day-num">${day}</div>
-            <div class="day-status">${statusLabel}</div>
-          </div>
-        `;
-      }
-
-      grid.innerHTML = cells;
+      return '';
     }
 
-    async function selectCalendarDay(dateStr) {
-      document.getElementById('bookingDate').value = dateStr;
-      await loadMonthCalendar();
+    function selectCalendarDay(dateStr) {
+      S.date = dateStr;
+      S.time = '';
+      renderMainCalendar(); // 只重畫，不重新抓整個月
+      $('pickedDate').textContent = `已選擇：${M.prettyDate(dateStr)}`;
       loadAvailableSlots();
     }
 
-    function checkSavedCustomer() {
-      const saved = localStorage.getItem('eyelash_customer');
-      if (saved) {
-        document.getElementById('btnQuickFill').style.display = 'inline-flex';
+    // ---------- 時段 ----------
+    function renderSlots(container, slots, selected, onPick) {
+      if (!slots.length) {
+        container.innerHTML = '<p class="empty-note" style="grid-column: 1/-1;">這天目前沒有可預約的時段</p>';
+        return;
       }
+      container.innerHTML = slots.map(t =>
+        `<button type="button" class="slot-btn${t === selected ? ' selected' : ''}" data-time="${t}" aria-pressed="${t === selected}">${t}</button>`
+      ).join('');
+      container.onclick = e => {
+        const btn = e.target.closest('button[data-time]');
+        if (!btn) return;
+        container.querySelectorAll('.slot-btn').forEach(b => { b.classList.remove('selected'); b.setAttribute('aria-pressed', 'false'); });
+        btn.classList.add('selected');
+        btn.setAttribute('aria-pressed', 'true');
+        onPick(btn.dataset.time);
+      };
+    }
+
+    async function loadAvailableSlots() {
+      const date = S.date;
+      if (!date) return;
+      const container = $('slotsContainer');
+      container.innerHTML = '<p class="empty-note" style="grid-column:1/-1;">載入中...</p>';
+      let day;
+      try { day = await fetchDay(date); }
+      catch (e) { container.innerHTML = '<p class="empty-note" style="grid-column:1/-1;">時段載入失敗，請稍後再試</p>'; return; }
+      if (date !== S.date) return;
+      const slots = M.computeOpenSlots({ dateStr: date, ...day });
+      renderSlots(container, slots, S.time, t => { S.time = t; });
+    }
+
+    // ---------- 顧客資料 ----------
+    function checkSavedCustomer() {
+      try { if (localStorage.getItem('eyelash_customer')) $('btnQuickFill').style.display = 'inline-flex'; } catch (e) { /* 無痕模式 */ }
     }
 
     function loadSavedCustomer() {
-      const saved = JSON.parse(localStorage.getItem('eyelash_customer'));
-      if (saved) {
-        document.getElementById('custName').value = saved.name || '';
-        document.getElementById('custPhone').value = saved.phone || '';
-        document.getElementById('custLine').value = saved.line || '';
-        checkReturningCustomer();
-      }
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem('eyelash_customer')); } catch (e) { /* ignore */ }
+      if (!saved) return;
+      $('custName').value = saved.name || '';
+      $('custPhone').value = saved.phone || '';
+      $('custLine').value = saved.line || '';
+      checkReturningCustomer();
+    }
+
+    function setPhoneError(msg) {
+      const el = $('phoneError');
+      el.textContent = msg;
+      el.style.display = msg ? 'block' : 'none';
+      $('custPhone').setAttribute('aria-invalid', msg ? 'true' : 'false');
+    }
+    function onPhoneInput() {
+      if ($('phoneError').textContent) setPhoneError('');
     }
 
     async function checkReturningCustomer() {
-      const phone = document.getElementById('custPhone').value.trim();
-      const note = document.getElementById('historyNote');
+      const raw = $('custPhone').value.trim();
+      const note = $('historyNote');
+      const token = ++S.phoneCheckToken;
+      note.style.display = 'none';
+      S.returning = false;
+      S.customerBookings = [];
 
-      if (!phone || phone.length < 8) {
-        note.style.display = 'none';
-        isReturningCustomer = false;
-        updateTotal();
-        return;
-      }
+      if (!raw) { setPhoneError(''); updateTotal(); return; }
+      if (!M.isValidMobile(raw)) { setPhoneError('請輸入 09 開頭的 10 碼手機號碼'); updateTotal(); return; }
+      setPhoneError('');
 
-      const { data, error } = await supabaseClient
-        .from('bookings')
-        .select('customer_name, line_id, booking_date')
-        .eq('customer_phone', phone)
+      const { data, error } = await db.from('bookings')
+        .select('id, customer_name, line_id, booking_date, booking_time, status')
+        .in('customer_phone', M.phoneVariants(raw))
         .order('booking_date', { ascending: false });
+      if (token !== S.phoneCheckToken) return; // 期間電話又被改了
 
-      if (error || !data || data.length === 0) {
-        note.style.display = 'none';
-        isReturningCustomer = false;
-        updateTotal();
-        return;
-      }
+      if (error || !data || data.length === 0) { updateTotal(); return; }
 
-      isReturningCustomer = true;
+      S.customerBookings = data;
+      S.returning = M.isReturningCustomer(data);
       updateTotal();
 
-      const nameInput = document.getElementById('custName');
-      const lineInput = document.getElementById('custLine');
       const last = data[0];
-      if (!nameInput.value && last.customer_name) nameInput.value = last.customer_name;
-      if (!lineInput.value && last.line_id) lineInput.value = last.line_id;
+      if (!$('custName').value && last.customer_name) $('custName').value = last.customer_name;
+      if (!$('custLine').value && last.line_id) $('custLine').value = last.line_id;
 
       note.style.display = 'block';
-      note.innerHTML = `🌼 歡迎回來，${last.customer_name}！ <span class="history-link" onclick="showBookingHistory()">查看我的預約紀錄</span>`;
+      note.innerHTML = `🌼 歡迎回來，${esc(last.customer_name)}！${S.returning ? '已為你套用舊客 9 折。' : ''}
+        <button type="button" class="link-btn" onclick="showBookingHistory()">查看我的預約紀錄</button>`;
+    }
+
+    // ---------- 款式與加購 ----------
+    async function fetchStylesAndAddons() {
+      const [st, ad] = await Promise.all([
+        db.from('eyelash_styles').select('*').order('created_at'),
+        db.from('add_ons').select('*').order('created_at')
+      ]);
+      S.styles = st.data || [];
+      S.addonsList = ad.data || [];
+
+      $('styleOptions').innerHTML = S.styles.length ? S.styles.map(s => `
+          <div class="option-item">
+            <label for="style-${esc(s.id)}"><input type="radio" id="style-${esc(s.id)}" name="styleSelect" value="${esc(s.id)}"> ${esc(s.name)}</label>
+            <span class="price">NT$ ${esc(s.price)}</span>
+          </div>`).join('') : '<p class="empty-note">尚無可選款式</p>';
+
+      $('addonOptions').innerHTML = S.addonsList.length ? S.addonsList.map(a => `
+          <div class="option-item">
+            <label for="addon-${esc(a.id)}"><input type="checkbox" class="addon-checkbox" id="addon-${esc(a.id)}" value="${esc(a.id)}"> ${esc(a.name)}</label>
+            <span class="price">+ NT$ ${esc(a.price)}</span>
+          </div>`).join('') : '<p class="empty-note">無加購項目</p>';
+    }
+
+    function updateTotal() {
+      const styleId = document.querySelector('input[name="styleSelect"]:checked')?.value;
+      S.style = S.styles.find(s => String(s.id) === styleId) || null;
+      S.addons = [...document.querySelectorAll('.addon-checkbox:checked')]
+        .map(cb => S.addonsList.find(a => String(a.id) === cb.value)).filter(Boolean);
+      const { subtotal, total } = M.calcTotal(S.style, S.addons, S.returning);
+      $('discountBadge').style.display = S.returning ? 'inline' : 'none';
+      const orig = $('origPrice');
+      orig.style.display = S.returning && subtotal !== total ? 'inline' : 'none';
+      orig.textContent = `NT$ ${subtotal}`;
+      $('totalPrice').textContent = total;
+    }
+
+    // ---------- 送出預約 ----------
+    function fail(msg, focusId) {
+      M.toast(msg, 'error');
+      if (focusId && $(focusId)) $(focusId).focus();
+    }
+
+    async function submitBooking() {
+      if (S.submitting) return; // 防止連點
+      const name = $('custName').value.trim();
+      const phoneRaw = $('custPhone').value.trim();
+      const line = $('custLine').value.trim();
+
+      if (!name) return fail('請填寫姓名', 'custName');
+      if (!M.isValidMobile(phoneRaw)) { setPhoneError('請輸入 09 開頭的 10 碼手機號碼'); return fail('手機號碼格式不正確', 'custPhone'); }
+      if (!S.date || !S.time) return fail('請選擇日期與時段', 'calendarGrid');
+      if (!S.style) return fail('請選擇美睫款式', 'styleOptions');
+      if (!$('consentCheck').checked) return fail('請先勾選同意預約須知', 'consentCheck');
+
+      const btn = $('btnSubmit');
+      const btnText = btn.textContent;
+      S.submitting = true;
+      btn.disabled = true;
+      btn.textContent = '送出中…';
+
+      try {
+        // 送出前再確認一次時段還在（避免兩個人同時訂同一個時段）
+        const day = await fetchDay(S.date);
+        if (!M.computeOpenSlots({ dateStr: S.date, ...day }).includes(S.time)) {
+          M.toast('這個時段剛剛被預約走了，請重新選擇 🙏', 'error', 4500);
+          S.time = '';
+          await loadMonthCalendar();
+          loadAvailableSlots();
+          return;
+        }
+
+        await checkReturningCustomer(); // 以最新紀錄計算舊客折扣
+        const { total } = M.calcTotal(S.style, S.addons, S.returning);
+        const phone = M.normalizePhone(phoneRaw);
+
+        const { error } = await db.from('bookings').insert([{
+          customer_name: name,
+          customer_phone: phone,
+          line_id: line,
+          booking_date: S.date,
+          booking_time: S.time,
+          style_id: S.style.id,
+          style_name: S.style.name,
+          add_ons: S.addons,
+          total_price: total,
+          source: S.source,
+          line_user_id: S.lineProfile ? S.lineProfile.userId : null,
+          line_display_name: S.lineProfile ? S.lineProfile.displayName : null
+        }]);
+
+        if (error) { M.toast('預約失敗：' + error.message, 'error', 5000); return; }
+
+        try { localStorage.setItem('eyelash_customer', JSON.stringify({ name, phone, line })); } catch (e) { /* ignore */ }
+
+        const addonText = S.addons.length ? S.addons.map(a => a.name).join('、') : '無';
+        const summary =
+          `【美睫預約通知】\n` +
+          `姓名：${name}\n` +
+          `電話：${phone}\n` +
+          `日期：${S.date}（${M.prettyDate(S.date).split('（')[1]} ${S.time}\n` +
+          `款式：${S.style.name}\n` +
+          `加購：${addonText}\n` +
+          `金額：NT$ ${total}${S.returning ? '（已套用舊客9折）' : ''}`;
+        S.last = { summary, date: S.date, time: S.time, style: S.style.name, addons: addonText, total };
+
+        $('confirmSummary').textContent = summary;
+        $('formCard5').style.display = 'none';
+        M.openModal('confirmModal');
+
+        // 通知店家
+        if (M.adminLineConfigured()) {
+          M.linePush(C.ADMIN_LINE_USER_ID, `📩 新預約通知\n來源：${M.SOURCE_LABELS[S.source] || S.source}\n\n${summary}`);
+        }
+        // 客人是從 LINE 打開的 → 自動把明細傳到她的 LINE
+        if (S.lineProfile && S.lineProfile.userId) {
+          $('lineStatus').textContent = '正在把預約明細傳到你的 LINE…';
+          M.linePush(S.lineProfile.userId, summary).then(ok => {
+            $('lineStatus').textContent = ok ? '✅ 預約明細已自動傳到你的 LINE' : '';
+          });
+        }
+
+        S.time = '';
+        loadMonthCalendar();
+        loadAvailableSlots();
+      } catch (e) {
+        M.toast('網路好像不太穩，請再試一次', 'error');
+      } finally {
+        S.submitting = false;
+        btn.disabled = false;
+        btn.textContent = btnText;
+      }
+    }
+
+    // ---------- 成功頁：行事曆 / LINE / 複製 ----------
+    function calendarEvent() {
+      return {
+        title: `${C.SHOP_NAME} 美睫預約`,
+        dateStr: S.last.date,
+        timeStr: S.last.time,
+        details: `款式：${S.last.style}\n加購：${S.last.addons}\n金額：NT$ ${S.last.total}\n如需異動請私訊 LINE ${C.LINE_OA_ID}`
+      };
+    }
+    function addToGoogleCalendar() { if (S.last) openExternal(M.googleCalendarUrl(calendarEvent())); }
+    function addToOtherCalendar() {
+      if (!S.last) return;
+      M.downloadIcs(calendarEvent());
+      M.toast('已下載行事曆檔，點開即可加入 iPhone／Outlook 行事曆');
+    }
+
+    function sendToLine() {
+      if (!C.LINE_OA_ID) { M.toast('店家尚未設定 LINE 官方帳號，請改用「複製預約摘要」', 'error'); return; }
+      openExternal(`https://line.me/R/oaMessage/${encodeURIComponent(C.LINE_OA_ID)}/?${encodeURIComponent(S.last ? S.last.summary : '')}`);
+    }
+
+    async function copySummary() {
+      try {
+        await navigator.clipboard.writeText(S.last.summary);
+        M.toast('已複製預約摘要！可以貼到 LINE、IG 私訊或簡訊 😊', 'success');
+      } catch (e) {
+        M.dialog({ title: '請手動複製', text: S.last.summary, buttons: [{ label: '關閉', value: true, variant: 'primary' }] });
+      }
     }
 
     // ---------- 我的預約紀錄（含修改／取消） ----------
-    let historyBookingsCache = {};
-
-    // 從「總計與送出」下方的固定連結打開，不用等系統自動偵測回頭客
-    function openHistoryFromButton() {
-      const phoneInput = document.getElementById('custPhone');
-      let phone = phoneInput.value.trim();
-
-      if (!phone) {
-        phone = prompt('請輸入你預約時填寫的手機號碼：') || '';
-        phone = phone.trim();
-        if (!phone) return;
-        phoneInput.value = phone;
+    async function openHistoryFromButton() {
+      let raw = $('custPhone').value.trim();
+      if (!M.isValidMobile(raw)) {
+        const r = await M.dialog({
+          title: '查詢我的預約',
+          text: '請輸入預約時填寫的手機號碼',
+          input: { type: 'tel', placeholder: '09xxxxxxxx', value: raw, label: '手機號碼' },
+          buttons: [{ label: '取消', value: false }, { label: '查詢', value: true, variant: 'primary' }]
+        });
+        if (!r) return;
+        raw = r.input.trim();
+        if (!M.isValidMobile(raw)) { M.toast('手機號碼格式不正確', 'error'); return; }
+        $('custPhone').value = raw;
         checkReturningCustomer();
       }
-
       showBookingHistory();
     }
 
     async function showBookingHistory() {
-      const phone = document.getElementById('custPhone').value.trim();
-      if (!phone) return;
-
-      const listEl = document.getElementById('historyList');
+      const raw = $('custPhone').value.trim();
+      if (!raw) return;
+      const listEl = $('historyList');
       listEl.innerHTML = '<p class="empty-note">載入中...</p>';
-      document.getElementById('historyModal').style.display = 'flex';
+      M.openModal('historyModal');
 
-      const { data, error } = await supabaseClient
-        .from('bookings')
-        .select('id, booking_date, booking_time, style_id, style_name, add_ons, status')
-        .eq('customer_phone', phone)
+      const { data, error } = await db.from('bookings')
+        .select('id, customer_name, booking_date, booking_time, style_id, style_name, add_ons, status, total_price')
+        .in('customer_phone', M.phoneVariants(raw))
         .order('booking_date', { ascending: false });
 
-      if (error || !data || data.length === 0) {
-        listEl.innerHTML = '<p class="empty-note">尚無預約紀錄</p>';
-        return;
-      }
+      if (error) { listEl.innerHTML = '<p class="empty-note">讀取失敗，請稍後再試</p>'; return; }
+      if (!data || data.length === 0) { listEl.innerHTML = '<p class="empty-note">尚無預約紀錄</p>'; return; }
 
-      historyBookingsCache = {};
-      data.forEach(b => { historyBookingsCache[b.id] = b; });
+      data.sort((a, b) => (b.booking_date + pad5(b.booking_time)).localeCompare(a.booking_date + pad5(a.booking_time)));
+      historyCache = {};
+      data.forEach(b => { historyCache[b.id] = b; });
+      S.customerBookings = data;
 
+      const now = Date.now();
       listEl.innerHTML = data.map(b => {
         const addonNames = (b.add_ons || []).map(a => a.name).join('、') || '無';
+        const st = M.statusInfo(b.status);
         const isCancelled = b.status === 'cancelled';
-        const editable = !isCancelled && canModify(b.booking_date, b.booking_time);
+        const isPast = M.toDateTime(b.booking_date, b.booking_time).getTime() < now;
+        let chip = st.label;
+        if (!isCancelled && isPast && st.cls === 'st-booked') chip = '已過預約時間';
+        let actions = '';
+        if (!isCancelled && !isPast) {
+          actions = M.canModify(b.booking_date, b.booking_time)
+            ? `<div class="h-actions">
+                 <button type="button" class="btn-mini" data-action="edit" data-id="${esc(b.id)}">✏️ 修改</button>
+                 <button type="button" class="btn-mini btn-mini-danger" data-action="cancel" data-id="${esc(b.id)}">🗑 取消</button>
+               </div>`
+            : `<div class="h-locked">⏰ 已在 ${C.MODIFY_CUTOFF_HOURS} 小時內，如需異動請私訊 LINE ${esc(C.LINE_OA_ID)}</div>`;
+        }
         return `
           <div class="history-item">
-            <div class="h-date"${isCancelled ? ' style="text-decoration: line-through; color: var(--ink-soft);"' : ''}>${b.booking_date} ${b.booking_time}</div>
-            <div class="h-detail">款式：${b.style_name}　加購：${addonNames}</div>
-            ${isCancelled
-              ? `<div class="h-locked">🚫 已取消</div>`
-              : editable
-                ? `<div class="h-actions">
-                     <button class="btn-mini" onclick="openEditModal('${b.id}')">✏️ 修改</button>
-                     <button class="btn-mini btn-mini-danger" onclick="cancelBookingByCustomer('${b.id}')">🗑 取消</button>
-                   </div>`
-                : `<div class="h-locked">⏰ 已太接近預約時間，如需異動請直接聯繫我們</div>`}
-          </div>
-        `;
+            <div class="h-date${isCancelled ? ' cancelled' : ''}">${esc(M.prettyDate(b.booking_date))} ${esc(b.booking_time)}
+              <span class="chip ${st.cls}">${esc(chip)}</span></div>
+            <div class="h-detail">款式：${esc(b.style_name)}　加購：${esc(addonNames)}${b.total_price != null ? `　NT$ ${esc(b.total_price)}` : ''}</div>
+            ${actions}
+          </div>`;
       }).join('');
-    }
 
-    function closeHistoryModal() {
-      document.getElementById('historyModal').style.display = 'none';
+      listEl.onclick = e => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        if (btn.dataset.action === 'edit') openEditModal(btn.dataset.id);
+        if (btn.dataset.action === 'cancel') cancelBookingByCustomer(btn.dataset.id);
+      };
     }
+    function pad5(t) { return String(t).padStart(5, '0'); }
 
     async function cancelBookingByCustomer(id) {
-      const b = historyBookingsCache[id];
-      if (b && !canModify(b.booking_date, b.booking_time)) {
-        alert('已太接近預約時間，無法自行取消，請直接聯繫我們。');
+      const b = historyCache[id];
+      if (!b) return;
+      if (!M.canModify(b.booking_date, b.booking_time)) {
+        M.toast(`已在 ${C.MODIFY_CUTOFF_HOURS} 小時內，請私訊 LINE ${C.LINE_OA_ID}`, 'error');
         return;
       }
-      if (!confirm('確定要取消這筆預約嗎？')) return;
+      const ok = await M.confirmDialog('取消預約', `確定要取消 ${M.prettyDate(b.booking_date)} ${b.booking_time} 的預約嗎？`, '確定取消', 'danger');
+      if (!ok) return;
 
-      // 軟刪除：只標記為 cancelled，保留完整預約歷史，不直接刪掉這筆資料
-      const { error } = await supabaseClient.from('bookings').update({ status: 'cancelled' }).eq('id', id);
-      if (error) { alert('取消失敗：' + error.message); return; }
+      // 軟刪除：只標記為 cancelled，保留完整紀錄
+      const { error } = await db.from('bookings').update({ status: 'cancelled' }).eq('id', id);
+      if (error) { M.toast('取消失敗：' + error.message, 'error'); return; }
 
-      alert('已取消預約');
+      M.toast('已取消預約', 'success');
+      if (M.adminLineConfigured()) {
+        M.linePush(C.ADMIN_LINE_USER_ID, `❌ 客人取消預約\n姓名：${b.customer_name}\n原本時間：${b.booking_date} ${b.booking_time}\n款式：${b.style_name}`);
+      }
       showBookingHistory();
+      checkReturningCustomer();
       loadMonthCalendar();
-      if (document.getElementById('bookingDate').value) loadAvailableSlots();
+      if (S.date) loadAvailableSlots();
     }
 
-    // ---------- 修改預約彈窗 ----------
-    let editingBookingId = null;
-    let editCalYear, editCalMonth;
-    let editSelectedDate = '';
-    let editSelectedTime = '';
-    let editSelectedStyle = null;
-    let editSelectedAddons = [];
-
+    // ---------- 修改預約 ----------
     function openEditModal(id) {
-      const b = historyBookingsCache[id];
+      const b = historyCache[id];
       if (!b) return;
-      if (!canModify(b.booking_date, b.booking_time)) {
-        alert('已太接近預約時間，無法自行修改，請直接聯繫我們。');
+      if (!M.canModify(b.booking_date, b.booking_time)) {
+        M.toast(`已在 ${C.MODIFY_CUTOFF_HOURS} 小時內，請私訊 LINE ${C.LINE_OA_ID}`, 'error');
         return;
       }
+      E.id = id;
+      E.original = b;
+      E.date = b.booking_date;
+      E.time = b.booking_time;
+      E.returning = M.isReturningCustomer(S.customerBookings, { excludeId: id });
+      const d = M.parseDateStr(b.booking_date);
+      E.calYear = d.getFullYear();
+      E.calMonth = d.getMonth();
 
-      editingBookingId = id;
-      editSelectedDate = b.booking_date;
-      editSelectedTime = b.booking_time;
-      editSelectedStyle = stylesData.find(s => s.id === b.style_id) || null;
-      editSelectedAddons = (b.add_ons || [])
-        .map(a => addonsData.find(x => x.id === a.id))
-        .filter(Boolean);
-
-      const d = new Date(b.booking_date);
-      editCalYear = d.getFullYear();
-      editCalMonth = d.getMonth();
-
-      renderEditStyleOptions();
-      renderEditAddonOptions();
+      renderEditOptions(b);
       updateEditTotal();
+      M.openModal('editModal');
       loadEditMonthCalendar();
       loadEditAvailableSlots();
-
-      document.getElementById('editModal').style.display = 'flex';
     }
 
-    function closeEditModal() {
-      document.getElementById('editModal').style.display = 'none';
-    }
-
-    function renderEditStyleOptions() {
-      const c = document.getElementById('editStyleOptions');
-      if (stylesData.length === 0) { c.innerHTML = '<p class="empty-note">尚無可選款式</p>'; return; }
-      c.innerHTML = stylesData.map(s => `
+    function renderEditOptions(b) {
+      // 款式被後台刪掉時，用名稱找；找不到就請客人重選
+      let style = S.styles.find(s => String(s.id) === String(b.style_id)) || S.styles.find(s => s.name === b.style_name) || null;
+      const missing = !style && b.style_name
+        ? `<p class="style-missing">原本的款式「${esc(b.style_name)}」已下架，請重新選擇一個款式。</p>` : '';
+      $('editStyleOptions').innerHTML = missing + (S.styles.length ? S.styles.map(s => `
         <div class="option-item">
-          <label><input type="radio" name="editStyleSelect" value="${s.id}" ${editSelectedStyle && editSelectedStyle.id === s.id ? 'checked' : ''} onchange="updateEditTotal()"> ${s.name}</label>
-          <span class="price">NT$ ${s.price}</span>
-        </div>
-      `).join('');
-    }
+          <label for="estyle-${esc(s.id)}"><input type="radio" id="estyle-${esc(s.id)}" name="editStyleSelect" value="${esc(s.id)}" ${style && style.id === s.id ? 'checked' : ''}> ${esc(s.name)}</label>
+          <span class="price">NT$ ${esc(s.price)}</span>
+        </div>`).join('') : '<p class="empty-note">尚無可選款式</p>');
 
-    function renderEditAddonOptions() {
-      const c = document.getElementById('editAddonOptions');
-      if (addonsData.length === 0) { c.innerHTML = '<p class="empty-note">無加購項目</p>'; return; }
-      const selectedIds = editSelectedAddons.map(a => a.id);
-      c.innerHTML = addonsData.map(a => `
+      const selectedIds = (b.add_ons || []).map(a => String(a.id));
+      $('editAddonOptions').innerHTML = S.addonsList.length ? S.addonsList.map(a => `
         <div class="option-item">
-          <label><input type="checkbox" class="edit-addon-checkbox" value="${a.id}" ${selectedIds.includes(a.id) ? 'checked' : ''} onchange="updateEditTotal()"> ${a.name}</label>
-          <span class="price">+ NT$ ${a.price}</span>
-        </div>
-      `).join('');
+          <label for="eaddon-${esc(a.id)}"><input type="checkbox" class="edit-addon-checkbox" id="eaddon-${esc(a.id)}" value="${esc(a.id)}" ${selectedIds.includes(String(a.id)) ? 'checked' : ''}> ${esc(a.name)}</label>
+          <span class="price">+ NT$ ${esc(a.price)}</span>
+        </div>`).join('') : '<p class="empty-note">無加購項目</p>';
     }
 
     function updateEditTotal() {
-      let total = 0;
       const styleId = document.querySelector('input[name="editStyleSelect"]:checked')?.value;
-      editSelectedStyle = stylesData.find(s => s.id === styleId) || null;
-      if (editSelectedStyle) total += Number(editSelectedStyle.price);
-
-      editSelectedAddons = [];
-      document.querySelectorAll('.edit-addon-checkbox:checked').forEach(cb => {
-        const addon = addonsData.find(a => a.id === cb.value);
-        if (addon) { editSelectedAddons.push(addon); total += Number(addon.price); }
-      });
-
-      // 能打開修改視窗就代表這個人本來就有預約紀錄，一定是老客戶，直接套用9折
-      total = Math.round(total * 0.9);
-      document.getElementById('editDiscountBadge').style.display = 'inline';
-      document.getElementById('editTotalPrice').innerText = total;
+      E.style = S.styles.find(s => String(s.id) === styleId) || null;
+      E.addons = [...document.querySelectorAll('.edit-addon-checkbox:checked')]
+        .map(cb => S.addonsList.find(a => String(a.id) === cb.value)).filter(Boolean);
+      const { total } = M.calcTotal(E.style, E.addons, E.returning);
+      $('editDiscountBadge').style.display = E.returning ? 'inline' : 'none';
+      $('editTotalPrice').textContent = total;
     }
 
-    function changeEditCalMonth(delta) {
-      editCalMonth += delta;
-      if (editCalMonth < 0) { editCalMonth = 11; editCalYear--; }
-      if (editCalMonth > 11) { editCalMonth = 0; editCalYear++; }
-      loadEditMonthCalendar();
+    function editDayOptions() {
+      return { excludeId: E.id, keepDate: E.original.booking_date, keepTime: E.original.booking_time };
+    }
+
+    function renderEditCalendar() {
+      $('editCalMonthLabel').textContent = M.monthLabel(E.calYear, E.calMonth);
+      $('editCalPrev').disabled = isCurrentOrPastMonth(E.calYear, E.calMonth);
+      M.renderCalendar($('editCalendarGrid'), {
+        year: E.calYear, month: E.calMonth, selected: E.date,
+        getDay: d => dayInfo(d, E.month, editDayOptions()),
+        onSelect: selectEditCalendarDay
+      });
     }
 
     async function loadEditMonthCalendar() {
-      const grid = document.getElementById('editCalendarGrid');
-      grid.innerHTML = '<p class="empty-note" style="grid-column:1/-1;">載入中...</p>';
-
-      const monthNames = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
-      document.getElementById('editCalMonthLabel').textContent = `${editCalYear} 年 ${monthNames[editCalMonth]}`;
-
-      const daysInMonth = new Date(editCalYear, editCalMonth + 1, 0).getDate();
-      const startWeekday = new Date(editCalYear, editCalMonth, 1).getDay();
-      const startStr = `${editCalYear}-${pad2(editCalMonth + 1)}-01`;
-      const endStr = `${editCalYear}-${pad2(editCalMonth + 1)}-${pad2(daysInMonth)}`;
-
-      const { data: dbSchedules } = await supabaseClient.from('schedules').select('*').gte('date', startStr).lte('date', endStr);
-      const { data: dbBookings } = await supabaseClient.from('bookings').select('*').gte('booking_date', startStr).lte('booking_date', endStr).neq('id', editingBookingId).neq('status', 'cancelled');
-
-      const todayStr = new Date().toISOString().split('T')[0];
-      const originalDateStr = editingBookingId ? (historyBookingsCache[editingBookingId]?.booking_date || '') : '';
-
-      let cells = '';
-      for (let i = 0; i < startWeekday; i++) cells += `<div class="calendar-day empty"></div>`;
-
-      for (let day = 1; day <= daysInMonth; day++) {
-        const dateStr = `${editCalYear}-${pad2(editCalMonth + 1)}-${pad2(day)}`;
-        const daySchedules = (dbSchedules || []).filter(s => s.date === dateStr);
-        const dayBookings = (dbBookings || []).filter(b => b.booking_date === dateStr);
-
-        const blockedTimes = new Set();
-        dayBookings.forEach(b => getBlockedSlots(b.booking_time).forEach(t => blockedTimes.add(t)));
-
-        const openTimes = DEFAULT_SLOTS.filter(t => {
-          const sch = daySchedules.find(s => s.time_slot === t);
-          return sch && sch.is_available === true;
-        });
-        const remainingTimes = openTimes.filter(t => !blockedTimes.has(t));
-
-        // 原本這筆預約的日期，即使顯示已無可預約時段，仍然可以點回去（因為那個名額本來就是他自己的）
-        const isOriginalDate = dateStr === originalDateStr;
-
-        let statusClass, statusLabel;
-        if ((remainingTimes.length === 0) && !isOriginalDate) {
-          statusClass = 'cal-unavailable';
-          statusLabel = '已無可預約時段';
-        } else {
-          statusClass = 'cal-open';
-          statusLabel = '可預約';
-        }
-
-        const isPast = dateStr < todayStr;
-        let extraClass = '';
-        if (dateStr === todayStr) extraClass += ' today';
-        if (dateStr === editSelectedDate) extraClass += ' selected';
-        if (isPast && !isOriginalDate) extraClass += ' cal-past';
-
-        const clickable = (statusClass === 'cal-open') && (!isPast || isOriginalDate);
-        const clickHandler = clickable ? `onclick="selectEditCalendarDay('${dateStr}')"` : '';
-
-        cells += `
-          <div class="calendar-day ${statusClass}${extraClass}" ${clickHandler}>
-            <div class="day-num">${day}</div>
-            <div class="day-status">${statusLabel}</div>
-          </div>
-        `;
+      $('editCalendarGrid').innerHTML = '<p class="empty-note" style="grid-column:1/-1;">載入中...</p>';
+      $('editCalMonthLabel').textContent = M.monthLabel(E.calYear, E.calMonth);
+      const y = E.calYear, m = E.calMonth;
+      try {
+        const data = await fetchMonth(y, m);
+        if (y !== E.calYear || m !== E.calMonth) return;
+        E.month = data;
+      } catch (e) {
+        $('editCalendarGrid').innerHTML = '<p class="empty-note" style="grid-column:1/-1;">月曆載入失敗</p>';
+        return;
       }
-
-      grid.innerHTML = cells;
+      renderEditCalendar();
     }
 
-    async function selectEditCalendarDay(dateStr) {
-      editSelectedDate = dateStr;
-      // 換了日期，原本的時段不一定還適用，讓客人在新日期重新挑選
-      const originalBooking = historyBookingsCache[editingBookingId];
-      editSelectedTime = (originalBooking && originalBooking.booking_date === dateStr) ? originalBooking.booking_time : '';
-      await loadEditMonthCalendar();
+    function changeEditCalMonth(delta) {
+      if (delta < 0 && isCurrentOrPastMonth(E.calYear, E.calMonth)) return;
+      shiftMonth(E, delta);
+      loadEditMonthCalendar();
+    }
+
+    function selectEditCalendarDay(dateStr) {
+      E.date = dateStr;
+      // 換日期就重新挑時段；選回原本日期則保留原時段
+      E.time = dateStr === E.original.booking_date ? E.original.booking_time : '';
+      renderEditCalendar();
       loadEditAvailableSlots();
     }
 
     async function loadEditAvailableSlots() {
-      const date = editSelectedDate;
+      const date = E.date;
       if (!date) return;
-
-      const container = document.getElementById('editSlotsContainer');
-      container.innerHTML = '載入中...';
-
-      const { data: dbSchedules } = await supabaseClient.from('schedules').select('*').eq('date', date);
-      const { data: dbBookings } = await supabaseClient.from('bookings').select('id, booking_time').eq('booking_date', date).neq('id', editingBookingId).neq('status', 'cancelled');
-
-      const blockedTimes = new Set();
-      (dbBookings || []).forEach(b => getBlockedSlots(b.booking_time).forEach(t => blockedTimes.add(t)));
-
-      const openSlots = DEFAULT_SLOTS.filter(time => {
-        const schedule = dbSchedules?.find(s => s.time_slot === time);
-        const isOff = !(schedule && schedule.is_available === true);
-        const isBlocked = blockedTimes.has(time);
-        const isOriginalSlot = time === editSelectedTime;
-        return (!isOff && !isBlocked) || isOriginalSlot;
-      });
-
-      if (openSlots.length === 0) {
-        container.innerHTML = '<p class="empty-note" style="grid-column: 1/-1;">這天目前沒有可預約的時段</p>';
-        return;
-      }
-
-      container.innerHTML = openSlots.map(time => {
-        const sel = time === editSelectedTime ? 'selected' : '';
-        return `<div class="slot-btn ${sel}" onclick="selectEditSlot(this, '${time}')">${time}</div>`;
-      }).join('');
-    }
-
-    function selectEditSlot(btn, time) {
-      document.querySelectorAll('#editSlotsContainer .slot-btn').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
-      editSelectedTime = time;
+      const container = $('editSlotsContainer');
+      container.innerHTML = '<p class="empty-note" style="grid-column:1/-1;">載入中...</p>';
+      let day;
+      try { day = await fetchDay(date); }
+      catch (e) { container.innerHTML = '<p class="empty-note" style="grid-column:1/-1;">時段載入失敗</p>'; return; }
+      if (date !== E.date) return;
+      const keep = date === E.original.booking_date ? E.original.booking_time : null;
+      const slots = M.computeOpenSlots({ dateStr: date, ...day, excludeId: E.id, keepTime: keep });
+      renderSlots(container, slots, E.time, t => { E.time = t; });
     }
 
     async function saveEditBooking() {
-      if (!editSelectedDate || !editSelectedTime) { alert('請選擇日期與時段！'); return; }
-      if (!editSelectedStyle) { alert('請選擇美睫款式！'); return; }
+      if (E.saving) return;
+      if (!E.date || !E.time) return fail('請選擇日期與時段');
+      if (!E.style) return fail('請選擇美睫款式');
+      if (!M.canModify(E.original.booking_date, E.original.booking_time)) return fail(`已在 ${C.MODIFY_CUTOFF_HOURS} 小時內，請私訊 LINE ${C.LINE_OA_ID}`);
 
-      const total = document.getElementById('editTotalPrice').innerText;
-
-      const { error } = await supabaseClient.from('bookings').update({
-        booking_date: editSelectedDate,
-        booking_time: editSelectedTime,
-        style_id: editSelectedStyle.id,
-        style_name: editSelectedStyle.name,
-        add_ons: editSelectedAddons,
-        total_price: Number(total)
-      }).eq('id', editingBookingId);
-
-      if (error) { alert('修改失敗：' + error.message); return; }
-
-      alert('✅ 預約已更新！');
-      closeEditModal();
-      showBookingHistory();
-      loadMonthCalendar();
-      if (document.getElementById('bookingDate').value) loadAvailableSlots();
-    }
-
-    // 載入款式與加購資料
-    async function fetchStylesAndAddons() {
-      const { data: styles } = await supabaseClient.from('eyelash_styles').select('*');
-      const { data: addons } = await supabaseClient.from('add_ons').select('*');
-
-      stylesData = styles || [];
-      addonsData = addons || [];
-
-      const styleContainer = document.getElementById('styleOptions');
-      if (stylesData.length === 0) styleContainer.innerHTML = '<p class="empty-note">尚無可選款式</p>';
-      else {
-        styleContainer.innerHTML = stylesData.map(s => `
-          <div class="option-item">
-            <label><input type="radio" name="styleSelect" value="${s.id}" onchange="updateTotal()"> ${s.name}</label>
-            <span class="price">NT$ ${s.price}</span>
-          </div>
-        `).join('');
-      }
-
-      const addonContainer = document.getElementById('addonOptions');
-      if (addonsData.length === 0) addonContainer.innerHTML = '<p class="empty-note">無加購項目</p>';
-      else {
-        addonContainer.innerHTML = addonsData.map(a => `
-          <div class="option-item">
-            <label><input type="checkbox" class="addon-checkbox" value="${a.id}" onchange="updateTotal()"> ${a.name}</label>
-            <span class="price">+ NT$ ${a.price}</span>
-          </div>
-        `).join('');
-      }
-    }
-
-    // 載入指定日期的可預約時段
-    async function loadAvailableSlots() {
-      const date = document.getElementById('bookingDate').value;
-      if (!date) return;
-
-      selectedTimeSlot = '';
-      const slotsContainer = document.getElementById('slotsContainer');
-      slotsContainer.innerHTML = '載入中...';
-
-      const defaultSlots = ['9:00', '9:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00'];
-
-      const { data: dbSchedules } = await supabaseClient.from('schedules').select('*').eq('date', date);
-      const { data: dbBookings } = await supabaseClient.from('bookings').select('booking_time').eq('booking_date', date).neq('status', 'cancelled');
-
-      const blockedTimes = new Set();
-      (dbBookings || []).forEach(b => getBlockedSlots(b.booking_time).forEach(t => blockedTimes.add(t)));
-
-      const openSlots = defaultSlots.filter(time => {
-        const schedule = dbSchedules?.find(s => s.time_slot === time);
-        const isOff = !(schedule && schedule.is_available === true);
-        return !isOff && !blockedTimes.has(time);
-      });
-
-      if (openSlots.length === 0) {
-        slotsContainer.innerHTML = '<p class="empty-note" style="grid-column: 1/-1;">這天目前沒有可預約的時段</p>';
-        return;
-      }
-
-      slotsContainer.innerHTML = openSlots.map(time => {
-        return `<div class="slot-btn" onclick="selectSlot(this, '${time}')">${time}</div>`;
-      }).join('');
-    }
-
-    function selectSlot(btn, time) {
-      document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
-      selectedTimeSlot = time;
-    }
-
-    // 計算總金額
-    function updateTotal() {
-      let total = 0;
-      const selectedStyleId = document.querySelector('input[name="styleSelect"]:checked')?.value;
-      if (selectedStyleId) {
-        selectedStyle = stylesData.find(s => s.id === selectedStyleId);
-        if (selectedStyle) total += Number(selectedStyle.price);
-      }
-
-      selectedAddons = [];
-      document.querySelectorAll('.addon-checkbox:checked').forEach(cb => {
-        const addon = addonsData.find(a => a.id === cb.value);
-        if (addon) {
-          selectedAddons.push(addon);
-          total += Number(addon.price);
-        }
-      });
-
-      if (isReturningCustomer) total = Math.round(total * 0.9);
-      document.getElementById('discountBadge').style.display = isReturningCustomer ? 'inline' : 'none';
-      document.getElementById('totalPrice').innerText = total;
-    }
-
-    // 送出預約單
-    async function submitBooking() {
-      const name = document.getElementById('custName').value.trim();
-      const phone = document.getElementById('custPhone').value.trim();
-      const line = document.getElementById('custLine').value.trim();
-      const date = document.getElementById('bookingDate').value;
-
-      if (!name || !phone) { alert('請填寫姓名與電話！'); return; }
-      if (!date || !selectedTimeSlot) { alert('請選擇日期與預約時段！'); return; }
-      if (!selectedStyle) { alert('請選擇美睫款式！'); return; }
-
-      const total = document.getElementById('totalPrice').innerText;
-
-      localStorage.setItem('eyelash_customer', JSON.stringify({ name, phone, line }));
-
-      const { error } = await supabaseClient.from('bookings').insert([{
-        customer_name: name,
-        customer_phone: phone,
-        line_id: line,
-        booking_date: date,
-        booking_time: selectedTimeSlot,
-        style_id: selectedStyle.id,
-        style_name: selectedStyle.name,
-        add_ons: selectedAddons,
-        total_price: Number(total),
-        source: trafficSource,
-        line_user_id: lineProfile ? lineProfile.userId : null,
-        line_display_name: lineProfile ? lineProfile.displayName : null
-      }]);
-
-      if (error) {
-        alert('預約失敗：' + error.message);
-      } else {
-        const addonText = selectedAddons.length ? selectedAddons.map(a => a.name).join('、') : '無';
-        lastBookingSummary =
-          `【美睫預約通知】\n` +
-          `姓名：${name}\n` +
-          `電話：${phone}\n` +
-          `日期：${date} ${selectedTimeSlot}\n` +
-          `款式：${selectedStyle.name}\n` +
-          `加購：${addonText}\n` +
-          `金額：NT$ ${total}${isReturningCustomer ? '（已套用舊客9折）' : ''}`;
-
-        document.getElementById('confirmSummary').textContent = lastBookingSummary;
-        document.getElementById('formCard4').style.display = 'none';
-        document.getElementById('confirmModal').style.display = 'flex';
-
-        if (ADMIN_LINE_USER_ID && ADMIN_LINE_USER_ID !== 'YOUR-ADMIN-LINE-USER-ID' && LINE_PUSH_FUNCTION_URL) {
-          fetch(LINE_PUSH_FUNCTION_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              userId: ADMIN_LINE_USER_ID,
-              message: `📩 新預約通知\n來源：${sourceLabelMap[trafficSource] || trafficSource}\n\n${lastBookingSummary}`
-            })
-          }).catch(e => console.warn('通知管理員失敗：', e));
-        }
-
-        if (lineProfile && lineProfile.userId && LINE_PUSH_FUNCTION_URL) {
-          fetch(LINE_PUSH_FUNCTION_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userId: lineProfile.userId, message: lastBookingSummary })
-          }).catch(e => console.warn('LINE 自動推播失敗，客人仍可使用手動傳送按鈕：', e));
-        }
-      }
-    }
-
-    // 一鍵把預約摘要傳到 LINE
-    function sendToLine() {
-      if (!LINE_OA_ID || LINE_OA_ID === 'YOUR-LINE-OA-ID') {
-        alert('店家尚未設定 LINE 官方帳號，請改用下方「複製預約摘要」傳送給我們。');
-        return;
-      }
-      const url = `https://line.me/R/oaMessage/${encodeURIComponent(LINE_OA_ID)}/?${encodeURIComponent(lastBookingSummary)}`;
-      window.open(url, '_blank');
-    }
-
-    // 複製預約摘要
-    async function copySummary() {
+      const btn = $('btnSaveEdit');
+      E.saving = true;
+      btn.disabled = true;
+      btn.textContent = '儲存中…';
       try {
-        await navigator.clipboard.writeText(lastBookingSummary);
-        alert('已複製預約摘要！可以貼到 LINE、IG 私訊或簡訊傳送給我們 😊');
-      } catch {
-        alert('複製失敗，請手動選取以下文字：\n\n' + lastBookingSummary);
+        const day = await fetchDay(E.date);
+        const keep = E.date === E.original.booking_date ? E.original.booking_time : null;
+        if (!M.computeOpenSlots({ dateStr: E.date, ...day, excludeId: E.id, keepTime: keep }).includes(E.time)) {
+          M.toast('這個時段剛剛被預約走了，請重新選擇', 'error');
+          E.time = '';
+          loadEditMonthCalendar();
+          loadEditAvailableSlots();
+          return;
+        }
+        const { total } = M.calcTotal(E.style, E.addons, E.returning);
+        const { error } = await db.from('bookings').update({
+          booking_date: E.date,
+          booking_time: E.time,
+          style_id: E.style.id,
+          style_name: E.style.name,
+          add_ons: E.addons,
+          total_price: total
+        }).eq('id', E.id);
+        if (error) { M.toast('修改失敗：' + error.message, 'error'); return; }
+
+        M.toast('✅ 預約已更新！', 'success');
+        if (M.adminLineConfigured()) {
+          const o = E.original;
+          M.linePush(C.ADMIN_LINE_USER_ID, `✏️ 客人修改預約\n姓名：${o.customer_name}\n原本：${o.booking_date} ${o.booking_time}\n改成：${E.date} ${E.time}\n款式：${E.style.name}\n金額：NT$ ${total}`);
+        }
+        M.closeModal('editModal');
+        showBookingHistory();
+        loadMonthCalendar();
+        if (S.date) loadAvailableSlots();
+      } catch (e) {
+        M.toast('網路好像不太穩，請再試一次', 'error');
+      } finally {
+        E.saving = false;
+        btn.disabled = false;
+        btn.textContent = '儲存修改';
       }
     }
   </script>
