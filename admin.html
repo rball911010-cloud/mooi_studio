@@ -3,22 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MOOI|沐意美睫後台管理系統 - 月曆排程</title>
+  <meta name="robots" content="noindex, nofollow">
+  <title>MOOI|沐意美睫後台管理系統</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="shared.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --ink: #5A4038;
-      --ink-soft: #A3877B;
+      --ink-soft: #8C6E62;
       --bg: #FFF3EE;
       --bg-alt: #FFE6DC;
       --card: #FFFFFF;
       --line: #FFDCCF;
       --accent: #E0A458;
       --accent-deep: #C6852E;
-      --peach: #C6852E;
+      --accent-text: #9A6420;
       --mint: #6FCDB0;
       --mint-tint: #E7F8F1;
       --coral: #FF8177;
@@ -27,919 +29,1011 @@
       --buffer-tint: #FFF3DD;
       --shadow: 0 14px 28px -18px rgba(198, 133, 46, 0.38);
     }
-
     * { box-sizing: border-box; }
-
     body {
       font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
-      padding: 32px 24px 60px;
+      padding: 28px 20px 60px;
       background-color: var(--bg);
       background-image:
         radial-gradient(circle at 8% 0%, rgba(224,164,88,0.12), transparent 42%),
         radial-gradient(circle at 95% 100%, rgba(111,205,176,0.14), transparent 45%);
+      background-attachment: fixed;
       color: var(--ink);
-      max-width: 920px;
+      max-width: 960px;
       margin: 0 auto;
       line-height: 1.6;
     }
+    :focus-visible { outline: 3px solid var(--accent-deep); outline-offset: 2px; }
 
-    .brand { text-align: center; margin-bottom: 28px; }
-    .brand .sparkle { font-size: 24px; letter-spacing: 10px; display: block; margin-bottom: 6px; }
-    h2.title {
-      font-family: 'Baloo 2', 'Noto Sans TC', sans-serif;
-      font-weight: 800;
-      font-size: 25px;
-      letter-spacing: 0.02em;
-      margin: 0 0 6px;
-      color: var(--accent-deep);
-    }
+    .brand { text-align: center; margin-bottom: 24px; position: relative; }
+    .brand .sparkle { font-size: 22px; letter-spacing: 10px; display: block; margin-bottom: 4px; }
+    h1.title { font-family: 'Baloo 2', 'Noto Sans TC', sans-serif; font-weight: 800; font-size: 24px; margin: 0 0 4px; color: var(--accent-deep); }
     .tagline { font-size: 13px; color: var(--ink-soft); margin: 0; font-weight: 500; }
+    .user-bar { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 10px; font-size: 12.5px; color: var(--ink-soft); flex-wrap: wrap; }
 
-    h3.eyebrow {
-      font-family: 'Baloo 2', 'Noto Sans TC', sans-serif;
-      font-weight: 700;
-      font-size: 17px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin: 0 0 18px;
-      padding-bottom: 12px;
-      border-bottom: 2px dashed var(--line);
+    h2.eyebrow {
+      font-family: 'Baloo 2', 'Noto Sans TC', sans-serif; font-weight: 700; font-size: 17px;
+      display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding-bottom: 12px;
+      border-bottom: 2px dashed var(--line); flex-wrap: wrap;
     }
-    h3.eyebrow .num {
-      font-size: 13px;
-      color: #fff;
-      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
-      border-radius: 999px;
-      width: 24px; height: 24px;
-      display: inline-flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-      font-family: 'Baloo 2', sans-serif;
-      font-weight: 700;
-      box-shadow: 0 4px 10px -3px rgba(198,133,46,0.6);
+    h2.eyebrow .num {
+      font-size: 13px; color: #fff; background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
+      border-radius: 999px; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    h2.eyebrow .right { margin-left: auto; }
+
+    .section { background: var(--card); padding: 22px 22px; border: 2px solid var(--line); border-radius: 24px; margin-bottom: 20px; box-shadow: var(--shadow); min-width: 0; }
+
+    /* 三機一體：手機單欄、平板單欄加寬、電腦雙欄 */
+    .layout { display: block; }
+    @media (min-width: 1100px) {
+      body { max-width: 1240px; }
+      .layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+      .col-side { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; padding-right: 2px; }
     }
 
-    .section {
-      background: var(--card);
-      padding: 24px 26px;
-      border: 2px solid var(--line);
-      border-radius: 24px;
-      margin-bottom: 22px;
-      box-shadow: var(--shadow);
-    }
-
-    .date-picker-bar { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
-    .date-picker-bar label { font-weight: 700; font-size: 13.5px; color: var(--ink-soft); }
-    .date-picker-bar input[type="date"] {
-      font-size: 15px;
-      padding: 10px 13px;
-      border: 2px solid var(--line);
-      border-radius: 12px;
-      font-family: inherit;
-      background: #FFFCFB;
-      color: var(--ink);
-    }
-    .date-picker-bar input[type="date"]:focus {
-      outline: none; border-color: var(--accent);
-      box-shadow: 0 0 0 4px rgba(224,164,88,0.18);
-    }
-
-    .btn-group { display: flex; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn {
-      padding: 10px 18px;
-      border: none;
-      border-radius: 999px;
-      cursor: pointer;
-      font-weight: 700;
-      font-size: 13.5px;
-      font-family: 'Noto Sans TC', sans-serif;
-      letter-spacing: 0.02em;
-      transition: transform .14s ease, box-shadow .14s ease;
+      padding: 10px 16px; border: none; border-radius: 999px; cursor: pointer; font-weight: 700; font-size: 13.5px;
+      font-family: inherit; transition: transform .14s ease, box-shadow .14s ease, opacity .14s;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%); color: #fff; box-shadow: 0 6px 14px -6px rgba(198,133,46,0.55);
+      white-space: nowrap;
     }
-    .btn:hover { transform: translateY(-1px) scale(1.02); }
-    .btn:active { transform: translateY(0) scale(0.98); }
-    .btn { background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%); color: #fff; box-shadow: 0 6px 14px -6px rgba(198,133,46,0.55); }
-    .btn-secondary { background: var(--bg-alt); color: var(--ink-soft); box-shadow: none; }
+    .btn:hover:not(:disabled) { transform: translateY(-1px) scale(1.02); }
+    .btn:disabled { opacity: .55; cursor: wait; }
+    .btn-secondary { background: var(--bg-alt); color: var(--accent-text); box-shadow: none; }
     .btn-danger { background: var(--coral); color: #fff; box-shadow: 0 6px 14px -6px rgba(255,129,119,0.45); }
-    .btn-save { background: var(--mint); color: #fff; box-shadow: 0 6px 14px -6px rgba(111,205,176,0.45); }
+    .btn-save { background: #3E9A7E; color: #fff; box-shadow: 0 6px 14px -6px rgba(111,205,176,0.45); }
+    .btn-mint { background: linear-gradient(135deg, var(--mint) 0%, #4FAE90 100%); }
+    .btn-sm { padding: 7px 12px; font-size: 12.5px; }
 
-    .hint {
-      font-size: 13px; color: var(--ink-soft);
-      background: var(--bg-alt);
-      border-radius: 14px;
-      padding: 10px 14px;
-      margin-bottom: 16px;
+    .hint { font-size: 12.5px; color: var(--ink-soft); background: var(--bg-alt); border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; }
+    .hint b { color: var(--accent-text); }
+
+    input[type="text"], input[type="number"], input[type="tel"], input[type="date"], input[type="email"], input[type="password"], input[type="search"], textarea {
+      width: 100%; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px;
+      font-family: inherit; font-size: 15px; background: #FFFCFB; color: var(--ink);
     }
-    .hint b { color: var(--accent-deep); }
+    textarea { resize: vertical; min-height: 60px; font-size: 14px; }
+    input:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(224,164,88,0.18); }
+    label, .field-label { display: block; font-weight: 700; font-size: 13px; color: var(--ink-soft); margin: 12px 0 6px; }
+    .empty-note { color: var(--ink-soft); text-align: center; padding: 14px; font-size: 13.5px; }
 
-    .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 6px; }
-    .slot-card {
-      border: 2px solid var(--line);
-      border-radius: 16px;
-      padding: 14px 12px;
-      text-align: center;
-      cursor: pointer;
-      transition: all .16s ease;
-      user-select: none;
-      background: #FFFCFB;
-    }
-    .slot-card:hover { transform: translateY(-2px) scale(1.02); }
-    .slot-card .time { font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 15.5px; }
-    .slot-card.available { border-color: var(--mint); background-color: var(--mint-tint); color: #3E7A66; }
-    .slot-card.off { border-color: var(--line); background-color: var(--bg-alt); color: var(--ink-soft); }
-    .slot-card.booked { border-color: var(--coral); background-color: var(--coral-tint); color: #B04A3F; cursor: default; }
-    .slot-card.booked:hover { transform: none; }
-    .slot-card.buffer { border-color: var(--buffer); background-color: var(--buffer-tint); color: #9C6A1E; cursor: default; }
-    .slot-card.buffer:hover { transform: none; }
-    .slot-card .status-label { font-size: 11.5px; margin-top: 5px; font-weight: 700; letter-spacing: 0.02em; }
-    .slot-card .cust-label {
-      font-size: 12.5px; margin-top: 8px; background: rgba(255,255,255,0.8);
-      padding: 4px 6px; border-radius: 8px; word-break: break-all;
-    }
-    .slot-card .toggle-tip { font-size: 10.5px; margin-top: 5px; opacity: 0.75; }
+    /* 登入 */
+    #loginView { max-width: 380px; margin: 40px auto; }
+    #loginView .section { padding: 28px 24px; }
+    .login-error { color: #B04A3F; font-size: 13px; font-weight: 600; min-height: 1em; margin: 10px 0 0; }
 
-    table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 14px; }
-    th, td { border-bottom: 1.5px dashed var(--line); padding: 12px 10px; text-align: left; vertical-align: middle; }
-    th {
-      background: transparent;
-      font-family: 'Baloo 2', sans-serif;
-      font-weight: 700;
-      font-size: 13px;
-      color: var(--ink-soft);
-      letter-spacing: 0.03em;
-    }
-    tbody tr:hover { background: rgba(224,164,88,0.06); }
-    tr.new-row td { background: var(--bg-alt); }
-    td b { font-family: 'Baloo 2', sans-serif; }
-
-    input[type="text"], input[type="number"], input[type="tel"] {
-      width: 90%;
-      padding: 8px 10px;
-      border: 2px solid var(--line);
-      border-radius: 10px;
-      font-family: inherit;
-      font-size: 14px;
-      background: #FFFCFB;
-      color: var(--ink);
-    }
-    input[type="text"]:focus, input[type="number"]:focus, input[type="tel"]:focus {
-      outline: none; border-color: var(--accent);
-      box-shadow: 0 0 0 4px rgba(224,164,88,0.18);
-    }
-
-    .table-actions { display: flex; gap: 8px; }
-    .empty-note { color: var(--ink-soft); text-align: center; padding: 14px; }
-
-    .add-row-btn { margin-top: 14px; }
-
-    .calendar-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-    .btn-nav {
-      background: var(--bg-alt); color: var(--accent-deep); border: none;
-      width: 34px; height: 34px; border-radius: 999px; font-size: 17px; font-weight: 700;
-      cursor: pointer; display: flex; align-items: center; justify-content: center;
-      transition: transform .15s ease;
-    }
-    .btn-nav:hover { transform: scale(1.12); }
-    .month-label { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 18px; color: var(--ink); }
-
-    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    /* 月曆 */
+    .calendar-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .btn-nav { background: var(--bg-alt); color: var(--accent-deep); border: none; width: 36px; height: 36px; border-radius: 999px; font-size: 18px; font-weight: 700; cursor: pointer; }
+    .month-label { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 18px; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
     .calendar-weekday { text-align: center; font-size: 11px; font-weight: 700; color: var(--ink-soft); padding-bottom: 4px; }
     .calendar-day {
-      min-height: 72px;
-      border-radius: 12px;
-      border: 2px solid var(--line);
-      padding: 6px;
-      cursor: pointer;
-      background: #FFFCFB;
-      display: flex;
-      flex-direction: column;
-      transition: all .15s ease;
+      font: inherit; color: inherit; width: 100%; min-height: 64px; border-radius: 12px; border: 2px solid var(--line);
+      padding: 5px 3px; cursor: pointer; background: #FFFCFB; display: flex; flex-direction: column; align-items: center; transition: transform .15s ease;
     }
-    .calendar-day:hover { transform: translateY(-2px) scale(1.03); }
-    .calendar-day.empty { visibility: hidden; cursor: default; }
-    .calendar-day .day-num { font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 13px; color: var(--ink); }
-    .calendar-day .day-status { font-size: 10px; margin-top: auto; font-weight: 700; line-height: 1.3; }
+    .calendar-day:hover:not(:disabled) { transform: translateY(-2px); }
+    .calendar-day:disabled { cursor: default; }
+    .calendar-day.empty { visibility: hidden; }
+    .calendar-day .day-num { font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 13px; }
+    .calendar-day .day-status { font-size: 10px; margin-top: auto; font-weight: 700; line-height: 1.3; text-align: center; }
     .calendar-day.today { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(224,164,88,0.25); }
-    .calendar-day.selected { background: var(--bg-alt); border-color: var(--accent-deep); }
     .calendar-day.cal-unavailable { background: var(--coral-tint); border-color: var(--coral); }
     .calendar-day.cal-unavailable .day-status { color: #B04A3F; }
     .calendar-day.cal-open { background: var(--mint-tint); border-color: var(--mint); }
-    .calendar-day.cal-open .day-status { color: #3E7A66; }
-    .calendar-day.cal-past { opacity: 0.45; cursor: default; }
+    .calendar-day.cal-open .day-status { color: #2F6B57; }
+    .calendar-day.cal-closed { background: #FAF6F4; }
+    .calendar-day.cal-closed .day-status { color: var(--ink-soft); }
+    .calendar-day.cal-past { opacity: .5; }
+    .calendar-day.selected { outline: 3px solid var(--accent-deep); outline-offset: 1px; }
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--ink-soft); margin-top: 12px; }
+    .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 4px; margin-right: 4px; vertical-align: -1px; }
 
-    /* ---------- Modal (手動新增預約) ---------- */
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(90, 64, 56, 0.55);
-      z-index: 1000;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
+    /* 當日排程 */
+    .day-toolbar { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
+    .day-toolbar .date-box { flex: 1 1 170px; }
+    .day-toolbar .date-box label { margin-top: 0; }
+    .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+    .slot-card {
+      font: inherit; color: inherit; text-align: center; border: 2px solid var(--line); border-radius: 14px; padding: 10px 6px;
+      cursor: pointer; background: #FFFCFB; transition: transform .15s ease; width: 100%;
     }
-    .modal-inner {
-      background: var(--card);
-      border-radius: 24px;
-      padding: 28px 24px;
-      max-width: 460px;
-      width: 100%;
-      max-height: 85vh;
-      overflow-y: auto;
-      box-shadow: 0 24px 60px -20px rgba(90,64,56,0.5);
-      position: relative;
-    }
-    .modal-close {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      background: var(--bg-alt);
-      color: var(--ink-soft);
-      border: none;
-      width: 28px;
-      height: 28px;
-      border-radius: 999px;
-      font-size: 14px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .modal-label { display: block; font-weight: 700; font-size: 13.5px; color: var(--ink-soft); margin: 14px 0 7px; }
-    .modal-label:first-of-type { margin-top: 0; }
+    .slot-card:hover:not(:disabled) { transform: translateY(-2px); }
+    .slot-card:disabled { cursor: default; }
+    .slot-card .time { font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 15px; display: block; }
+    .slot-card .status-label { font-size: 11.5px; font-weight: 700; display: block; }
+    .slot-card .cust-label { font-size: 12px; display: block; margin-top: 4px; background: rgba(255,255,255,.85); border-radius: 8px; padding: 2px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .slot-card.available { border-color: var(--mint); background: var(--mint-tint); color: #2F6B57; }
+    .slot-card.off { background: var(--bg-alt); color: var(--ink-soft); }
+    .slot-card.booked { border-color: var(--coral); background: var(--coral-tint); color: #B04A3F; }
+    .slot-card.buffer { border-color: var(--buffer); background: var(--buffer-tint); color: #8A5A12; }
 
-    .modal-slot-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; }
-    .modal-slot-btn {
-      padding: 10px 4px;
-      border: 2px solid var(--line);
-      background: #FFFCFB;
-      border-radius: 10px;
-      cursor: pointer;
-      text-align: center;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--ink);
-    }
-    .modal-slot-btn.selected {
-      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
-      color: #fff;
-      border-color: var(--accent-deep);
-    }
+    /* 預約卡片 */
+    .booking-list { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+    .bk-card { border: 2px solid var(--line); border-radius: 18px; padding: 14px 16px; background: #FFFCFB; }
+    .bk-card.cancelled { opacity: .6; }
+    .bk-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .bk-time { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 18px; color: var(--accent-deep); }
+    .bk-name { font-weight: 800; font-size: 16px; }
+    .bk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 4px 16px; margin-top: 8px; font-size: 13.5px; }
+    .bk-grid div span { color: var(--ink-soft); font-weight: 600; margin-right: 4px; }
+    .bk-grid a { color: var(--accent-text); font-weight: 700; }
+    .bk-note { margin-top: 10px; }
+    .bk-note textarea { min-height: 44px; }
+    .bk-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .chip { font-size: 11.5px; font-weight: 700; padding: 2px 10px; border-radius: 999px; display: inline-block; }
+    .chip.ret { background: var(--bg-alt); color: var(--accent-text); }
+    .st-booked { background: var(--mint-tint); color: #2F6B57; }
+    .st-cancelled { background: #F1ECEA; color: var(--ink-soft); }
+    .st-completed { background: #E6F0FF; color: #3D5F99; }
+    .st-noshow { background: var(--coral-tint); color: #B04A3F; }
 
-    .modal-option-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 4px;
-      border-bottom: 1.5px dashed var(--line);
-      font-size: 14px;
+    /* 總覽 / 搜尋 / 統計 */
+    .ov-day { margin-bottom: 12px; }
+    .ov-day h3 { font-size: 13.5px; margin: 0 0 6px; color: var(--accent-text); }
+    .ov-item {
+      font: inherit; color: inherit; width: 100%; text-align: left; display: flex; gap: 10px; align-items: center;
+      padding: 8px 10px; border-radius: 12px; border: none; background: #FFFCFB; cursor: pointer; margin-bottom: 4px; font-size: 13.5px;
     }
-    .modal-option-item:last-child { border-bottom: none; }
-    .modal-option-item label { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
-    .modal-option-item .price { font-family: 'Baloo 2', sans-serif; font-weight: 700; color: var(--accent-deep); font-size: 13.5px; }
+    .ov-item:hover { background: var(--bg-alt); }
+    .ov-item b { font-family: 'Baloo 2', sans-serif; min-width: 44px; color: var(--accent-deep); }
+    .ov-item .muted { color: var(--ink-soft); margin-left: auto; font-size: 12px; text-align: right; }
+    .search-row { display: flex; gap: 8px; }
+    .stat-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .stat-card { background: var(--bg-alt); border-radius: 14px; padding: 10px 8px; text-align: center; }
+    .stat-card .v { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 20px; color: var(--accent-deep); display: block; }
+    .stat-card .k { font-size: 11.5px; color: var(--ink-soft); font-weight: 700; }
+    .bar-row { display: grid; grid-template-columns: 74px 1fr 40px; gap: 8px; align-items: center; font-size: 12.5px; margin-bottom: 6px; }
+    .bar { height: 10px; border-radius: 999px; background: var(--bg-alt); overflow: hidden; }
+    .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-deep)); border-radius: 999px; }
 
-    .modal-total-row {
-      display: flex; justify-content: space-between; align-items: baseline;
-      margin-top: 16px; padding-top: 14px; border-top: 2px dashed var(--line);
-    }
+    /* 款式 / 加購 */
+    .item-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1.5px dashed var(--line); }
+    .item-row:last-child { border-bottom: none; }
+    .item-row.new-row { background: var(--bg-alt); border-radius: 12px; padding: 8px; }
+    .item-row .btn-group { flex-wrap: nowrap; }
+
+    /* 彈窗 */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(90, 64, 56, 0.55); z-index: 1000; align-items: center; justify-content: center; padding: 16px; }
+    .modal-inner { background: var(--card); border-radius: 24px; padding: 26px 22px; max-width: 480px; width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: 0 24px 60px -20px rgba(90,64,56,0.5); position: relative; }
+    .modal-close { position: absolute; top: 14px; right: 14px; background: var(--bg-alt); color: var(--ink-soft); border: none; width: 32px; height: 32px; border-radius: 999px; font-size: 14px; cursor: pointer; }
+    .modal-slot-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .modal-slot-btn { font: inherit; padding: 9px 2px; border: 2px solid var(--line); background: #FFFCFB; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink); }
+    .modal-slot-btn.closed { border-style: dashed; color: var(--ink-soft); }
+    .modal-slot-btn.selected { background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%); color: #fff; border-color: var(--accent-deep); }
+    .check-row { display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 600; margin: 8px 0 4px; color: var(--ink); cursor: pointer; }
+    .check-row input, .opt-item input { width: 18px; height: 18px; accent-color: var(--accent-deep); }
+    .opt-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px; border-bottom: 1.5px dashed var(--line); font-size: 14px; }
+    .opt-item:last-child { border-bottom: none; }
+    .opt-item label { display: flex; gap: 8px; align-items: center; margin: 0; font-size: 14px; color: var(--ink); font-weight: 600; cursor: pointer; }
+    .opt-item .price { font-family: 'Baloo 2', sans-serif; font-weight: 700; color: var(--accent-text); }
+    .modal-total-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; padding-top: 12px; border-top: 2px dashed var(--line); }
     .modal-total-value { font-family: 'Baloo 2', sans-serif; font-size: 22px; font-weight: 800; color: var(--accent-deep); }
-    .discount-badge { display: none; color: var(--mint); font-weight: 700; font-size: 12.5px; margin-left: 6px; }
+    .discount-badge { display: none; color: #2F8A6E; font-weight: 700; font-size: 12.5px; margin-left: 6px; }
+    .field-error { color: #B04A3F; font-size: 12px; font-weight: 600; margin: 4px 0 0; min-height: 0; }
+
+    /* 手機 */
+    @media (max-width: 600px) {
+      body { padding: 18px 12px 50px; }
+      .section { padding: 18px 14px; border-radius: 20px; }
+      .calendar-day { min-height: 50px; padding: 4px 1px; border-radius: 9px; }
+      .calendar-day .day-status { font-size: 9px; }
+      .slot-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .item-row { grid-template-columns: minmax(0, 1fr) 90px; }
+      .item-row .btn-group { grid-column: 1 / -1; justify-content: flex-end; }
+      .day-toolbar .btn-group { width: 100%; }
+      .day-toolbar .btn-group .btn { flex: 1; }
+      .modal-slot-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
   </style>
 </head>
 <body>
 
-  <div class="brand">
-    <span class="sparkle">✨ 🌿 ✨</span>
-    <h2 class="title">MOOI|沐意美睫後台管理系統</h2>
+  <header class="brand">
+    <span class="sparkle" aria-hidden="true">✨ 🌿 ✨</span>
+    <h1 class="title">MOOI|沐意美睫後台管理系統</h1>
     <p class="tagline">排程・款式・預約，一頁掌握</p>
+    <div class="user-bar" id="userBar" style="display:none;">
+      <span id="userEmail"></span>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="logout()">登出</button>
+    </div>
+  </header>
+
+  <!-- 登入畫面 -->
+  <div id="loginView" style="display:none;">
+    <form class="section" onsubmit="login(event)">
+      <h2 class="eyebrow"><span class="num" aria-hidden="true">🔒</span> 管理員登入</h2>
+      <label for="loginEmail">Email</label>
+      <input type="email" id="loginEmail" autocomplete="username" required>
+      <label for="loginPassword">密碼</label>
+      <input type="password" id="loginPassword" autocomplete="current-password" required>
+      <p class="login-error" id="loginError" role="alert"></p>
+      <button type="submit" class="btn" id="btnLogin" style="width:100%; margin-top:10px; padding:13px;">登入</button>
+    </form>
   </div>
 
-  <div class="section">
-    <h3 class="eyebrow"><span class="num">📅</span> 本月排程總覽</h3>
-    <div class="calendar-nav">
-      <button class="btn-nav" onclick="changeMonth(-1)">‹</button>
-      <span class="month-label" id="calMonthLabel">載入中...</span>
-      <button class="btn-nav" onclick="changeMonth(1)">›</button>
-    </div>
-    <div class="calendar-grid">
-      <div class="calendar-weekday">日</div>
-      <div class="calendar-weekday">一</div>
-      <div class="calendar-weekday">二</div>
-      <div class="calendar-weekday">三</div>
-      <div class="calendar-weekday">四</div>
-      <div class="calendar-weekday">五</div>
-      <div class="calendar-weekday">六</div>
-    </div>
-    <div class="calendar-grid" id="calendarGrid" style="margin-top: 6px;">
-      <p class="empty-note" style="grid-column: 1/-1;">載入中...</p>
-    </div>
-    <div class="hint" style="margin-top: 14px; margin-bottom: 0;">
-      💡 點擊任何日期都會跳到下方「日期與時段排程管理」，由你自己手動決定要開放哪些時段；<b style="color:#3E7A66;">綠色</b>代表尚有空位、<b style="color:#B04A3F;">紅色</b>代表已無可預約時段。
-    </div>
-  </div>
+  <!-- 後台主畫面 -->
+  <div id="appView" style="display:none;">
+    <div class="layout">
+      <div class="col-main">
 
-  <div class="section">
-    <h3 class="eyebrow"><span class="num">1</span> 日期與時段排程管理</h3>
-    <div class="date-picker-bar">
-      <label>選擇管理日期：</label>
-      <input type="date" id="adminDate" onchange="loadScheduleAndBookings()">
-      <div class="btn-group">
-        <button class="btn btn-secondary" onclick="toggleAllSlots(false)">一鍵全天公休</button>
-        <button class="btn" onclick="toggleAllSlots(true)">一鍵開放全天</button>
-        <button class="btn" style="background: linear-gradient(135deg, var(--mint) 0%, #4FAE90 100%); box-shadow: 0 6px 14px -6px rgba(111,205,176,0.5);" onclick="openManualBookingModal()">+ 手動新增預約</button>
-      </div>
-    </div>
+        <section class="section" aria-labelledby="secCal">
+          <h2 class="eyebrow" id="secCal"><span class="num" aria-hidden="true">📅</span> 月曆總覽</h2>
+          <div class="calendar-nav">
+            <button type="button" class="btn-nav" onclick="changeMonth(-1)" aria-label="上個月">‹</button>
+            <span class="month-label" id="calMonthLabel" aria-live="polite">載入中...</span>
+            <button type="button" class="btn-nav" onclick="changeMonth(1)" aria-label="下個月">›</button>
+          </div>
+          <div class="calendar-grid" aria-hidden="true">
+            <div class="calendar-weekday">日</div><div class="calendar-weekday">一</div><div class="calendar-weekday">二</div>
+            <div class="calendar-weekday">三</div><div class="calendar-weekday">四</div><div class="calendar-weekday">五</div>
+            <div class="calendar-weekday">六</div>
+          </div>
+          <div class="calendar-grid" id="calendarGrid" style="margin-top:5px;" role="group" aria-label="月曆">
+            <p class="empty-note" style="grid-column:1/-1;">載入中...</p>
+          </div>
+          <div class="legend">
+            <span><i style="background:var(--mint-tint);border:2px solid var(--mint)"></i>還有空位</span>
+            <span><i style="background:var(--coral-tint);border:2px solid var(--coral)"></i>已額滿</span>
+            <span><i style="background:#FAF6F4;border:2px solid var(--line)"></i>未開放</span>
+          </div>
+        </section>
 
-    <div class="hint">
-      💡 提示：時段預設為 <b>「不開放」</b>，點擊即可開放預約；已開放的時段再點一次可收回；已被顧客預約的時段為 <b>「已客滿」</b>；緊接在後方 <b style="color:#9C6A1E;">橘色「服務進行中」</b> 的時段是自動預留的緩衝時間（每筆預約占用 3 小時），不能單獨開放。
-    </div>
+        <section class="section" aria-labelledby="secDay" id="daySection">
+          <h2 class="eyebrow" id="secDay"><span class="num" aria-hidden="true">1</span> <span id="dayTitle">當日排程與預約</span></h2>
+          <div class="day-toolbar">
+            <div class="date-box">
+              <label for="adminDate">管理日期</label>
+              <input type="date" id="adminDate" onchange="selectDate(this.value)">
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn btn-secondary" onclick="toggleAllSlots(false)">全天公休</button>
+              <button type="button" class="btn" onclick="toggleAllSlots(true)">全天開放</button>
+              <button type="button" class="btn btn-mint" onclick="openBookingModal()">＋ 新增預約</button>
+            </div>
+          </div>
+          <div class="hint">
+            💡 點時段可以<b>開放／關閉</b>。每筆預約<b>前後各保留 2 小時</b>：預約時段顯示紅色，前後的保留時段顯示橘色，不能單獨開放。
+          </div>
+          <div class="slot-grid" id="adminSlotsContainer" role="group" aria-label="時段">
+            <p class="empty-note" style="grid-column:1/-1;">載入排程中...</p>
+          </div>
 
-    <div class="slot-grid" id="adminSlotsContainer">
-      <p class="empty-note" style="grid-column: 1/-1;">載入排程中...</p>
-    </div>
-  </div>
-
-  <div class="section">
-    <h3 class="eyebrow"><span class="num">2</span> 款式項目管理</h3>
-    <table id="stylesTable">
-      <thead>
-        <tr><th>款式名稱</th><th>價格 (NT$)</th><th>操作</th></tr>
-      </thead>
-      <tbody><!-- 動態載入 --></tbody>
-    </table>
-    <button class="btn add-row-btn" onclick="addStyleRow()">+ 新增款式列</button>
-  </div>
-
-  <div class="section">
-    <h3 class="eyebrow"><span class="num">3</span> 加購項目管理</h3>
-    <table id="addonsTable">
-      <thead>
-        <tr><th>加購名稱</th><th>價格 (NT$)</th><th>操作</th></tr>
-      </thead>
-      <tbody><!-- 動態載入 --></tbody>
-    </table>
-    <button class="btn add-row-btn" onclick="addAddonRow()">+ 新增加購列</button>
-  </div>
-
-  <div class="section">
-    <h3 class="eyebrow"><span class="num">4</span> 當日預約細節清單</h3>
-    <table id="bookingsTable">
-      <thead>
-        <tr><th>時段</th><th>顧客姓名</th><th>電話</th><th>LINE ID</th><th>來源</th><th>款式</th><th>總金額</th><th>操作</th></tr>
-      </thead>
-      <tbody><!-- 動態載入 --></tbody>
-    </table>
-  </div>
-
-  <!-- 手動新增預約彈窗 -->
-  <div class="modal-overlay" id="manualBookingModal">
-    <div class="modal-inner">
-      <button class="modal-close" onclick="closeManualBookingModal()">✕</button>
-      <h3 class="eyebrow">➕ 手動新增預約</h3>
-
-      <label class="modal-label">姓名 *</label>
-      <input type="text" id="manualName" placeholder="顧客姓名">
-
-      <label class="modal-label">電話 *</label>
-      <input type="tel" id="manualPhone" placeholder="顧客電話" onchange="checkManualReturning()">
-
-      <label class="modal-label">LINE ID（選填）</label>
-      <input type="text" id="manualLine" placeholder="方便聯繫溝通">
-
-      <label class="modal-label">日期 *</label>
-      <input type="date" id="manualDate" onchange="loadManualSlots()">
-
-      <label class="modal-label">時段 *</label>
-      <div class="modal-slot-grid" id="manualSlotsContainer">
-        <p class="empty-note" style="grid-column: 1/-1;">請先選日期</p>
+          <h3 style="margin:22px 0 0; font-size:15px;">📋 當日預約</h3>
+          <div class="booking-list" id="dayBookings"></div>
+        </section>
       </div>
 
-      <label class="modal-label">美睫款式 *</label>
-      <div id="manualStyleOptions">載入中...</div>
+      <div class="col-side">
+        <section class="section" aria-labelledby="secUpcoming">
+          <h2 class="eyebrow" id="secUpcoming"><span class="num" aria-hidden="true">⏰</span> 未來 7 天預約</h2>
+          <div id="upcomingList"><p class="empty-note">載入中...</p></div>
+        </section>
 
-      <label class="modal-label">加購項目（複選）</label>
-      <div id="manualAddonOptions">載入中...</div>
+        <section class="section" aria-labelledby="secSearch">
+          <h2 class="eyebrow" id="secSearch"><span class="num" aria-hidden="true">🔍</span> 查詢顧客</h2>
+          <form class="search-row" onsubmit="searchCustomer(event)">
+            <label for="searchInput" class="sr-only">姓名或電話</label>
+            <input type="search" id="searchInput" placeholder="輸入姓名或電話">
+            <button type="submit" class="btn">查詢</button>
+          </form>
+          <div id="searchResults" style="margin-top:10px;"></div>
+        </section>
+
+        <section class="section" aria-labelledby="secStats">
+          <h2 class="eyebrow" id="secStats"><span class="num" aria-hidden="true">📊</span> <span id="statsTitle">本月統計</span></h2>
+          <div id="statsBox"><p class="empty-note">載入中...</p></div>
+        </section>
+
+        <section class="section" aria-labelledby="secStyles">
+          <h2 class="eyebrow" id="secStyles"><span class="num" aria-hidden="true">2</span> 款式項目
+            <button type="button" class="btn btn-sm right" onclick="addItemRow('style')">＋ 新增</button></h2>
+          <div id="stylesList"></div>
+        </section>
+
+        <section class="section" aria-labelledby="secAddons">
+          <h2 class="eyebrow" id="secAddons"><span class="num" aria-hidden="true">3</span> 加購項目
+            <button type="button" class="btn btn-sm right" onclick="addItemRow('addon')">＋ 新增</button></h2>
+          <div id="addonsList"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新增／修改預約彈窗 -->
+  <div class="modal-overlay" id="bookingModal">
+    <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="bookingModalTitle">
+      <button type="button" class="modal-close" onclick="Mooi.closeModal('bookingModal')" aria-label="關閉">✕</button>
+      <h2 class="eyebrow" id="bookingModalTitle">➕ 新增預約</h2>
+
+      <label for="mName" style="margin-top:0;">姓名 *</label>
+      <input type="text" id="mName" placeholder="顧客姓名">
+
+      <label for="mPhone">手機號碼 *</label>
+      <input type="tel" id="mPhone" placeholder="0912345678" inputmode="numeric" onchange="checkModalReturning()">
+      <p class="field-error" id="mPhoneError" role="alert"></p>
+
+      <label for="mLine">LINE ID（選填）</label>
+      <input type="text" id="mLine" placeholder="方便聯繫溝通">
+
+      <label for="mDate">日期 *</label>
+      <input type="date" id="mDate" onchange="loadModalSlots()">
+
+      <span class="field-label" id="mSlotLabel">時段 *</span>
+      <label class="check-row" for="mAllowClosed"><input type="checkbox" id="mAllowClosed" onchange="loadModalSlots()"> 也顯示未開放的時段（例如臨時加班）</label>
+      <div class="modal-slot-grid" id="mSlots" role="group" aria-labelledby="mSlotLabel">
+        <p class="empty-note" style="grid-column:1/-1;">請先選日期</p>
+      </div>
+
+      <fieldset style="border:none; padding:0; margin:12px 0 0;">
+        <legend class="field-label" style="margin-top:0;">美睫款式 *</legend>
+        <div id="mStyles" onchange="updateModalTotal()"></div>
+      </fieldset>
+      <fieldset style="border:none; padding:0; margin:12px 0 0;">
+        <legend class="field-label" style="margin-top:0;">加購項目（可複選）</legend>
+        <div id="mAddons" onchange="updateModalTotal()"></div>
+      </fieldset>
+
+      <label for="mNote">備註（只有後台看得到）</label>
+      <textarea id="mNote" placeholder="例如：上次 C 捲 10mm、對膠過敏…"></textarea>
 
       <div class="modal-total-row">
-        <span>預計金額 <span class="discount-badge" id="manualDiscountBadge">🎉 舊客9折</span></span>
-        <span class="modal-total-value">NT$ <span id="manualTotalPrice">0</span></span>
+        <span>預計金額 <span class="discount-badge" id="mDiscountBadge">🎉 舊客9折</span></span>
+        <span class="modal-total-value">NT$ <span id="mTotal">0</span></span>
       </div>
-
-      <button class="btn add-row-btn" style="width: 100%; padding: 12px; margin-top: 16px;" onclick="saveManualBooking()">確認新增</button>
+      <button type="button" class="btn" id="btnModalSave" style="width:100%; padding:13px; margin-top:14px;" onclick="saveBookingModal()">確認新增</button>
     </div>
   </div>
 
   <script>
-    const SUPABASE_URL = 'https://tlnodsjkpvupuxlbkuoy.supabase.co';
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsbm9kc2prcHZ1cHV4bGJrdW95Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0MTk2NzUsImV4cCI6MjEwMTk5NTY3NX0.czGHw2bokxTWga5wvxKlQdUAogkRZV6PkYmMPaYFPEE';
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const M = window.Mooi;
+    const C = M.CONFIG;
+    const esc = M.escapeHtml;
+    const db = M.createSupabase();
+    const $ = id => document.getElementById(id);
 
-    const DEFAULT_SLOTS = ['9:00', '9:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00'];
-
-    // 👉 每筆預約占用的服務時長：3 小時 = 6 個 30 分鐘時段（含本身）。
-    //    有人訂了 11:00，接下來 11:30～13:30 都會自動變成緩衝時段，下一個可預約時間是 14:00。
-    const SERVICE_DURATION_SLOTS = 6;
-
-    function getBlockedSlots(bookingTime) {
-      const idx = DEFAULT_SLOTS.indexOf(bookingTime);
-      if (idx === -1) return [bookingTime];
-      return DEFAULT_SLOTS.slice(idx, idx + SERVICE_DURATION_SLOTS);
-    }
-
-    let calYear, calMonth;
-    let cachedStyles = [];
-    let cachedAddons = [];
-
-    window.onload = () => {
-      const todayDate = new Date();
-      const today = todayDate.toISOString().split('T')[0];
-      document.getElementById('adminDate').value = today;
-      calYear = todayDate.getFullYear();
-      calMonth = todayDate.getMonth();
-
-      loadScheduleAndBookings();
-      loadMonthCalendar();
-      loadStyles();
-      loadAddons();
+    const A = {
+      calYear: 0, calMonth: 0, monthBookings: [], monthSchedules: [],
+      date: '', day: { schedules: [], bookings: [] },
+      styles: [], addons: [], started: false
     };
+    const MB = { id: null, original: null, time: '', style: null, addons: [], returning: false, saving: false, phoneToken: 0 };
 
-    function pad2(n) { return String(n).padStart(2, '0'); }
-
-    function changeMonth(delta) {
-      calMonth += delta;
-      if (calMonth < 0) { calMonth = 11; calYear--; }
-      if (calMonth > 11) { calMonth = 0; calYear++; }
-      loadMonthCalendar();
-    }
-
-    async function loadMonthCalendar() {
-      const grid = document.getElementById('calendarGrid');
-      grid.innerHTML = '<p class="empty-note" style="grid-column:1/-1;">載入中...</p>';
-
-      const monthNames = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
-      document.getElementById('calMonthLabel').textContent = `${calYear} 年 ${monthNames[calMonth]}`;
-
-      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-      const startWeekday = new Date(calYear, calMonth, 1).getDay();
-      const startStr = `${calYear}-${pad2(calMonth + 1)}-01`;
-      const endStr = `${calYear}-${pad2(calMonth + 1)}-${pad2(daysInMonth)}`;
-
-      const { data: dbSchedules } = await supabaseClient.from('schedules').select('*').gte('date', startStr).lte('date', endStr);
-      const { data: dbBookings } = await supabaseClient.from('bookings').select('*').gte('booking_date', startStr).lte('booking_date', endStr).neq('status', 'cancelled');
-
-      const todayStr = new Date().toISOString().split('T')[0];
-      const selectedDate = document.getElementById('adminDate').value;
-
-      let cells = '';
-      for (let i = 0; i < startWeekday; i++) {
-        cells += `<div class="calendar-day empty"></div>`;
-      }
-
-      for (let day = 1; day <= daysInMonth; day++) {
-        const dateStr = `${calYear}-${pad2(calMonth + 1)}-${pad2(day)}`;
-        const daySchedules = (dbSchedules || []).filter(s => s.date === dateStr);
-        const dayBookings = (dbBookings || []).filter(b => b.booking_date === dateStr);
-
-        const blockedTimes = new Set();
-        dayBookings.forEach(b => getBlockedSlots(b.booking_time).forEach(t => blockedTimes.add(t)));
-
-        const openTimes = DEFAULT_SLOTS.filter(t => {
-          const sch = daySchedules.find(s => s.time_slot === t);
-          return sch && sch.is_available === true;
-        });
-        const remainingTimes = openTimes.filter(t => !blockedTimes.has(t));
-
-        let statusClass, statusLabel;
-        if (remainingTimes.length === 0) {
-          statusClass = 'cal-unavailable';
-          statusLabel = '已無可預約時段';
-        } else {
-          statusClass = 'cal-open';
-          statusLabel = remainingTimes.join('、');
-        }
-
-        const isPast = dateStr < todayStr;
-        let extraClass = '';
-        if (dateStr === todayStr) extraClass += ' today';
-        if (dateStr === selectedDate) extraClass += ' selected';
-        if (isPast) extraClass += ' cal-past';
-
-        const clickHandler = isPast ? '' : `onclick="jumpToDate('${dateStr}')"`;
-
-        cells += `
-          <div class="calendar-day ${statusClass}${extraClass}" ${clickHandler}>
-            <div class="day-num">${day}</div>
-            <div class="day-status">${statusLabel}</div>
-          </div>
-        `;
-      }
-
-      grid.innerHTML = cells;
-    }
-
-    // 點擊月曆上的日期，一律跳到下方時段管理，由你自己手動開放要的時段
-    function jumpToDate(dateStr) {
-      document.getElementById('adminDate').value = dateStr;
-      loadScheduleAndBookings();
-      loadMonthCalendar();
-      document.getElementById('adminSlotsContainer').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    async function loadScheduleAndBookings() {
-      const date = document.getElementById('adminDate').value;
-      if (!date) return;
-
-      const container = document.getElementById('adminSlotsContainer');
-      container.innerHTML = '載入中...';
-
-      const { data: dbSchedules } = await supabaseClient.from('schedules').select('*').eq('date', date);
-      const { data: dbBookings } = await supabaseClient.from('bookings').select('*').eq('booking_date', date).neq('status', 'cancelled');
-
-      const exactBookingMap = {};
-      const bufferSet = new Set();
-      (dbBookings || []).forEach(b => {
-        exactBookingMap[b.booking_time] = b;
-        getBlockedSlots(b.booking_time).forEach(t => { if (t !== b.booking_time) bufferSet.add(t); });
+    // =========================================================
+    // 登入
+    // =========================================================
+    async function login(e) {
+      e.preventDefault();
+      const btn = $('btnLogin');
+      btn.disabled = true;
+      $('loginError').textContent = '';
+      const { error } = await db.auth.signInWithPassword({
+        email: $('loginEmail').value.trim(),
+        password: $('loginPassword').value
       });
+      btn.disabled = false;
+      if (error) $('loginError').textContent = '登入失敗：帳號或密碼不正確';
+    }
+    async function logout() {
+      await db.auth.signOut();
+    }
+    function showView(session) {
+      const loggedIn = !!session;
+      $('loginView').style.display = loggedIn ? 'none' : 'block';
+      $('appView').style.display = loggedIn ? 'block' : 'none';
+      $('userBar').style.display = loggedIn ? 'flex' : 'none';
+      if (loggedIn) {
+        $('userEmail').textContent = session.user.email;
+        if (!A.started) { A.started = true; startApp(); }
+      } else {
+        A.started = false;
+        $('loginPassword').value = '';
+      }
+    }
+    db.auth.onAuthStateChange((_event, session) => showView(session));
+    db.auth.getSession().then(({ data }) => showView(data.session));
 
-      container.innerHTML = DEFAULT_SLOTS.map(time => {
-        const schedule = dbSchedules?.find(s => s.time_slot === time);
-        const isAvailable = schedule ? schedule.is_available === true : false;
-        const booking = exactBookingMap[time];
-        const isBuffer = bufferSet.has(time) && !booking;
-
-        if (booking) {
-          return `
-            <div class="slot-card booked">
-              <div class="time">${time}</div>
-              <div class="status-label">🔴 已客滿</div>
-              <div class="cust-label">👤 ${booking.customer_name} (${booking.customer_phone})</div>
-            </div>
-          `;
-        } else if (isBuffer) {
-          return `
-            <div class="slot-card buffer">
-              <div class="time">${time}</div>
-              <div class="status-label">🟠 服務進行中</div>
-              <div class="toggle-tip">前一筆預約的緩衝時段</div>
-            </div>
-          `;
-        } else if (isAvailable) {
-          return `
-            <div class="slot-card available" onclick="toggleSlotStatus('${date}', '${time}', false)">
-              <div class="time">${time}</div>
-              <div class="status-label">🟢 可預約</div>
-              <div class="toggle-tip">點擊切換公休</div>
-            </div>
-          `;
-        } else {
-          return `
-            <div class="slot-card off" onclick="toggleSlotStatus('${date}', '${time}', true)">
-              <div class="time">${time}</div>
-              <div class="status-label">⚪ 不開放</div>
-              <div class="toggle-tip">點擊開放預約</div>
-            </div>
-          `;
-        }
-      }).join('');
-
-      renderBookingsTable(dbBookings || []);
+    // =========================================================
+    // 初始化
+    // =========================================================
+    async function startApp() {
+      const now = new Date();
+      A.calYear = now.getFullYear();
+      A.calMonth = now.getMonth();
+      A.date = M.localDateStr(now);
+      $('adminDate').value = A.date;
+      await loadCatalog();
+      refreshAll();
+    }
+    function refreshAll() {
+      loadMonth();
+      loadDay();
+      loadUpcoming();
     }
 
-    async function toggleSlotStatus(date, timeSlot, targetStatus) {
-      const { error } = await supabaseClient
-        .from('schedules')
-        .upsert({ date, time_slot: timeSlot, is_available: targetStatus }, { onConflict: 'date, time_slot' });
+    // =========================================================
+    // 月曆
+    // =========================================================
+    function changeMonth(delta) {
+      A.calMonth += delta;
+      if (A.calMonth < 0) { A.calMonth = 11; A.calYear--; }
+      if (A.calMonth > 11) { A.calMonth = 0; A.calYear++; }
+      loadMonth();
+    }
 
-      if (error) alert('更新狀態失敗：' + error.message);
-      else { loadScheduleAndBookings(); loadMonthCalendar(); }
+    async function loadMonth() {
+      const r = M.monthRange(A.calYear, A.calMonth);
+      const y = A.calYear, m = A.calMonth;
+      $('calMonthLabel').textContent = M.monthLabel(y, m);
+      const [sch, bk] = await Promise.all([
+        db.from('schedules').select('date, time_slot, is_available').gte('date', r.start).lte('date', r.end),
+        db.from('bookings').select('*').gte('booking_date', r.start).lte('booking_date', r.end)
+      ]);
+      if (y !== A.calYear || m !== A.calMonth) return;
+      if (sch.error || bk.error) { M.toast('月曆載入失敗：' + (sch.error || bk.error).message, 'error'); return; }
+      A.monthSchedules = sch.data || [];
+      A.monthBookings = bk.data || [];
+      renderCalendar();
+      renderStats();
+    }
+
+    function renderCalendar() {
+      const today = M.localDateStr();
+      M.renderCalendar($('calendarGrid'), {
+        year: A.calYear, month: A.calMonth, selected: A.date,
+        getDay: dateStr => {
+          const schedules = A.monthSchedules.filter(s => s.date === dateStr);
+          const bookings = A.monthBookings.filter(b => b.booking_date === dateStr && M.isActive(b));
+          const remain = dateStr < today ? [] : M.computeOpenSlots({ dateStr, schedules, bookings });
+          const parts = [];
+          if (bookings.length) parts.push(`${bookings.length} 筆`);
+          let cls;
+          if (dateStr < today) cls = 'cal-past';
+          else if (remain.length) { cls = 'cal-open'; parts.push(`空 ${remain.length}`); }
+          else if (M.hasAnyOpenSchedule(schedules)) { cls = 'cal-unavailable'; parts.push('滿'); }
+          else { cls = 'cal-closed'; if (!bookings.length) parts.push('休'); }
+          return { cls, label: parts.join('・'), clickable: true, aria: `${bookings.length} 筆預約，剩 ${remain.length} 個可預約時段` };
+        },
+        onSelect: d => { selectDate(d); $('daySection').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      });
+    }
+
+    function selectDate(dateStr) {
+      if (!dateStr) return;
+      A.date = dateStr;
+      $('adminDate').value = dateStr;
+      const d = M.parseDateStr(dateStr);
+      if (d.getFullYear() !== A.calYear || d.getMonth() !== A.calMonth) {
+        A.calYear = d.getFullYear(); A.calMonth = d.getMonth(); loadMonth();
+      } else renderCalendar();
+      loadDay();
+    }
+
+    // =========================================================
+    // 當日排程 + 預約
+    // =========================================================
+    async function loadDay() {
+      const date = A.date;
+      if (!date) return;
+      $('dayTitle').textContent = `${M.prettyDate(date)} 排程與預約`;
+      $('adminSlotsContainer').innerHTML = '<p class="empty-note" style="grid-column:1/-1;">載入中...</p>';
+      const [sch, bk] = await Promise.all([
+        db.from('schedules').select('date, time_slot, is_available').eq('date', date),
+        db.from('bookings').select('*').eq('booking_date', date)
+      ]);
+      if (date !== A.date) return;
+      if (sch.error || bk.error) { M.toast('讀取失敗：' + (sch.error || bk.error).message, 'error'); return; }
+      A.day = { schedules: sch.data || [], bookings: bk.data || [] };
+      renderSlots();
+      renderDayBookings();
+    }
+
+    function renderSlots() {
+      const { schedules, bookings } = A.day;
+      const roles = M.slotRoles(bookings);
+      $('adminSlotsContainer').innerHTML = C.DEFAULT_SLOTS.map(time => {
+        const sch = schedules.find(s => s.time_slot === time);
+        const isOpen = !!(sch && sch.is_available === true);
+        const role = roles[time];
+        if (role && role.type === 'booked') {
+          return `<button type="button" class="slot-card booked" disabled aria-label="${time} 已預約 ${esc(role.booking.customer_name)}">
+              <span class="time">${time}</span><span class="status-label">🔴 已預約</span>
+              <span class="cust-label">${esc(role.booking.customer_name)}</span></button>`;
+        }
+        if (role) {
+          const txt = role.type === 'before' ? '前置保留' : '服務／保留中';
+          return `<button type="button" class="slot-card buffer" disabled aria-label="${time} ${txt}">
+              <span class="time">${time}</span><span class="status-label">🟠 ${txt}</span></button>`;
+        }
+        return isOpen
+          ? `<button type="button" class="slot-card available" data-time="${time}" data-open="0" aria-label="${time} 開放中，點擊關閉">
+              <span class="time">${time}</span><span class="status-label">🟢 開放中</span></button>`
+          : `<button type="button" class="slot-card off" data-time="${time}" data-open="1" aria-label="${time} 未開放，點擊開放">
+              <span class="time">${time}</span><span class="status-label">⚪ 未開放</span></button>`;
+      }).join('');
+      $('adminSlotsContainer').onclick = e => {
+        const btn = e.target.closest('button[data-time]');
+        if (btn) toggleSlotStatus(btn.dataset.time, btn.dataset.open === '1');
+      };
+    }
+
+    async function toggleSlotStatus(timeSlot, targetStatus) {
+      const { error } = await db.from('schedules')
+        .upsert({ date: A.date, time_slot: timeSlot, is_available: targetStatus }, { onConflict: 'date, time_slot' });
+      if (error) { M.toast('更新失敗：' + error.message, 'error'); return; }
+      await loadDay();
+      loadMonth();
     }
 
     async function toggleAllSlots(targetStatus) {
-      const date = document.getElementById('adminDate').value;
+      const date = A.date;
       if (!date) return;
-
-      const upsertData = DEFAULT_SLOTS.map(time => ({
-        date,
-        time_slot: time,
-        is_available: targetStatus
-      }));
-
-      const { error } = await supabaseClient
-        .from('schedules')
-        .upsert(upsertData, { onConflict: 'date, time_slot' });
-
-      if (error) alert('批次更新失敗：' + error.message);
-      else { loadScheduleAndBookings(); loadMonthCalendar(); }
+      const active = A.day.bookings.filter(M.isActive);
+      if (!targetStatus && active.length) {
+        const list = active.map(b => `・${b.booking_time} ${b.customer_name}`).join('\n');
+        const ok = await M.confirmDialog('這天還有預約喔',
+          `${M.prettyDate(date)} 還有 ${active.length} 筆預約：\n${list}\n\n設成公休只會關閉空的時段，不會取消這些預約。要記得另外聯絡客人。`,
+          '仍然設成公休', 'danger');
+        if (!ok) return;
+      }
+      const rows = C.DEFAULT_SLOTS.map(time => ({ date, time_slot: time, is_available: targetStatus }));
+      const { error } = await db.from('schedules').upsert(rows, { onConflict: 'date, time_slot' });
+      if (error) { M.toast('批次更新失敗：' + error.message, 'error'); return; }
+      M.toast(targetStatus ? '已開放全天時段' : '已設為全天公休', 'success');
+      await loadDay();
+      loadMonth();
     }
 
-    function renderBookingsTable(bookings) {
-      const tbody = document.querySelector('#bookingsTable tbody');
-      if (bookings.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="empty-note">當日尚無預約紀錄</td></tr>';
+    function sortByTime(list) {
+      return [...list].sort((a, b) => (a.booking_date + pad5(a.booking_time)).localeCompare(b.booking_date + pad5(b.booking_time)));
+    }
+    function pad5(t) { return String(t).padStart(5, '0'); }
+
+    function bookingCard(b) {
+      const st = M.statusInfo(b.status);
+      const addons = (b.add_ons || []).map(a => a.name).join('、') || '無';
+      const phone = String(b.customer_phone || '');
+      const endTime = M.minutesToTime(M.toMinutes(b.booking_time) + C.EVENT_DURATION_MINUTES);
+      const cancelled = b.status === 'cancelled';
+      const lineLink = b.line_id ? esc(b.line_id) : '-';
+      return `
+        <article class="bk-card${cancelled ? ' cancelled' : ''}" data-id="${esc(b.id)}">
+          <div class="bk-head">
+            <span class="bk-time">${esc(b.booking_time)}–${endTime}</span>
+            <span class="bk-name">${esc(b.customer_name)}</span>
+            <span class="chip ${st.cls}">${esc(st.label)}</span>
+            ${b.line_display_name ? `<span class="chip ret">LINE：${esc(b.line_display_name)}</span>` : ''}
+          </div>
+          <div class="bk-grid">
+            <div><span>電話</span><a href="tel:${esc(M.normalizePhone(phone))}">${esc(phone)}</a></div>
+            <div><span>LINE ID</span>${lineLink}</div>
+            <div><span>款式</span>${esc(b.style_name)}</div>
+            <div><span>加購</span>${esc(addons)}</div>
+            <div><span>金額</span>NT$ ${esc(b.total_price)}</div>
+            <div><span>來源</span>${esc(M.SOURCE_LABELS[b.source] || b.source || '-')}</div>
+          </div>
+          <div class="bk-note">
+            <label for="note-${esc(b.id)}" style="margin-top:8px;">備註</label>
+            <textarea id="note-${esc(b.id)}" placeholder="例如：上次 C 捲 10mm、對膠過敏…">${esc(b.admin_note || '')}</textarea>
+          </div>
+          <div class="bk-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-act="note">💾 存備註</button>
+            ${cancelled ? '' : `
+              <button type="button" class="btn btn-save btn-sm" data-act="completed">✅ 已到店</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-act="no_show">🚫 未到</button>
+              <button type="button" class="btn btn-sm" data-act="edit">✏️ 修改</button>
+              <button type="button" class="btn btn-danger btn-sm" data-act="cancel">取消預約</button>`}
+          </div>
+        </article>`;
+    }
+
+    function renderDayBookings() {
+      const list = sortByTime(A.day.bookings);
+      const active = list.filter(b => b.status !== 'cancelled');
+      const cancelled = list.filter(b => b.status === 'cancelled');
+      const el = $('dayBookings');
+      if (!list.length) { el.innerHTML = '<p class="empty-note">當日尚無預約</p>'; return; }
+      el.innerHTML = active.map(bookingCard).join('') +
+        (cancelled.length ? `<details><summary style="cursor:pointer; font-size:13px; color:var(--ink-soft); font-weight:700;">已取消（${cancelled.length}）</summary>
+          <div class="booking-list">${cancelled.map(bookingCard).join('')}</div></details>` : '');
+      el.onclick = e => {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn) return;
+        const id = btn.closest('.bk-card').dataset.id;
+        const b = A.day.bookings.find(x => String(x.id) === id);
+        if (!b) return;
+        const act = btn.dataset.act;
+        if (act === 'note') saveNote(b);
+        else if (act === 'completed' || act === 'no_show') setStatus(b, act);
+        else if (act === 'edit') openBookingModal(b);
+        else if (act === 'cancel') cancelBooking(b);
+      };
+    }
+
+    async function saveNote(b) {
+      const note = $(`note-${b.id}`).value;
+      const { error } = await db.from('bookings').update({ admin_note: note }).eq('id', b.id);
+      if (error) {
+        M.toast(/admin_note/.test(error.message)
+          ? '還沒建立備註欄位：請先到 Supabase 執行 setup.sql 的第 1 段'
+          : '儲存失敗：' + error.message, 'error', 6000);
         return;
       }
-
-      const sourceLabels = { line: 'LINE', instagram: 'Instagram', facebook: 'Facebook', direct: '直接連結', referral: '其他連結', admin: '手動新增' };
-
-      tbody.innerHTML = bookings.map(b => `
-        <tr>
-          <td><b>${b.booking_time}</b></td>
-          <td>${b.customer_name}</td>
-          <td>${b.customer_phone}</td>
-          <td>${b.line_id || '-'}</td>
-          <td>${sourceLabels[b.source] || b.source || '-'}</td>
-          <td>${b.style_name}</td>
-          <td>NT$ ${b.total_price}</td>
-          <td><button class="btn btn-danger" onclick="cancelBooking('${b.id}')">取消預約</button></td>
-        </tr>
-      `).join('');
+      b.admin_note = note;
+      M.toast('備註已儲存', 'success');
     }
 
-    async function cancelBooking(id) {
-      if (confirm('確定要取消此筆預約嗎？')) {
-        // 軟刪除：只標記為 cancelled，保留完整預約歷史
-        await supabaseClient.from('bookings').update({ status: 'cancelled' }).eq('id', id);
-        loadScheduleAndBookings();
-        loadMonthCalendar();
-      }
+    async function setStatus(b, status) {
+      const label = M.statusInfo(status).label;
+      const ok = await M.confirmDialog('更新狀態', `把 ${b.customer_name} ${b.booking_time} 標記為「${label}」？`, '確定');
+      if (!ok) return;
+      const { error } = await db.from('bookings').update({ status }).eq('id', b.id);
+      if (error) { M.toast('更新失敗：' + error.message + '\n（可能需要執行 setup.sql 的第 2 段）', 'error', 6000); return; }
+      M.toast(`已標記為「${label}」`, 'success');
+      loadDay(); loadMonth(); loadUpcoming();
     }
 
-    async function loadStyles() {
-      const { data } = await supabaseClient.from('eyelash_styles').select('*').order('created_at');
-      cachedStyles = data || [];
-      const tbody = document.querySelector('#stylesTable tbody');
-      tbody.innerHTML = cachedStyles.map(s => `
-        <tr>
-          <td><input type="text" value="${s.name}" id="style-name-${s.id}"></td>
-          <td><input type="number" value="${s.price}" id="style-price-${s.id}"></td>
-          <td class="table-actions">
-            <button class="btn btn-save" onclick="saveStyle('${s.id}')">儲存</button>
-            <button class="btn btn-danger" onclick="deleteStyle('${s.id}')">刪除</button>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    async function saveStyle(id) {
-      const name = document.getElementById(`style-name-${id}`).value;
-      const price = document.getElementById(`style-price-${id}`).value;
-      await supabaseClient.from('eyelash_styles').update({ name, price }).eq('id', id);
-      alert('款式已更新！');
-      loadStyles();
-    }
-
-    async function deleteStyle(id) {
-      if (confirm('確定要刪除嗎？')) {
-        await supabaseClient.from('eyelash_styles').delete().eq('id', id);
-        loadStyles();
-      }
-    }
-
-    function addStyleRow() {
-      const tbody = document.querySelector('#stylesTable tbody');
-      const emptyRow = tbody.querySelector('.empty-note');
-      if (emptyRow) emptyRow.closest('tr')?.remove();
-
-      const tempId = 'new-' + Date.now();
-      const row = document.createElement('tr');
-      row.id = tempId;
-      row.className = 'new-row';
-      row.innerHTML = `
-        <td><input type="text" id="style-name-${tempId}" placeholder="請輸入款式名稱"></td>
-        <td><input type="number" id="style-price-${tempId}" placeholder="0"></td>
-        <td class="table-actions">
-          <button class="btn btn-save" onclick="createStyle('${tempId}')">新增</button>
-          <button class="btn btn-secondary" onclick="cancelNewRow('${tempId}')">取消</button>
-        </td>
-      `;
-      tbody.prepend(row);
-      document.getElementById(`style-name-${tempId}`).focus();
-    }
-
-    async function createStyle(tempId) {
-      const name = document.getElementById(`style-name-${tempId}`).value.trim();
-      const price = document.getElementById(`style-price-${tempId}`).value;
-      if (!name || !price) { alert('請填寫款式名稱與價格'); return; }
-
-      const { error } = await supabaseClient.from('eyelash_styles').insert([{ name, price: Number(price) }]);
-      if (error) { alert('新增失敗：' + error.message); return; }
-      loadStyles();
-    }
-
-    function cancelNewRow(tempId) {
-      document.getElementById(tempId)?.remove();
-    }
-
-    async function loadAddons() {
-      const { data } = await supabaseClient.from('add_ons').select('*').order('created_at');
-      cachedAddons = data || [];
-      const tbody = document.querySelector('#addonsTable tbody');
-      tbody.innerHTML = cachedAddons.map(a => `
-        <tr>
-          <td><input type="text" value="${a.name}" id="addon-name-${a.id}"></td>
-          <td><input type="number" value="${a.price}" id="addon-price-${a.id}"></td>
-          <td class="table-actions">
-            <button class="btn btn-save" onclick="saveAddon('${a.id}')">儲存</button>
-            <button class="btn btn-danger" onclick="deleteAddon('${a.id}')">刪除</button>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    async function saveAddon(id) {
-      const name = document.getElementById(`addon-name-${id}`).value;
-      const price = document.getElementById(`addon-price-${id}`).value;
-      await supabaseClient.from('add_ons').update({ name, price }).eq('id', id);
-      alert('加購項目已更新！');
-      loadAddons();
-    }
-
-    async function deleteAddon(id) {
-      if (confirm('確定要刪除嗎？')) {
-        await supabaseClient.from('add_ons').delete().eq('id', id);
-        loadAddons();
-      }
-    }
-
-    function addAddonRow() {
-      const tbody = document.querySelector('#addonsTable tbody');
-      const emptyRow = tbody.querySelector('.empty-note');
-      if (emptyRow) emptyRow.closest('tr')?.remove();
-
-      const tempId = 'new-' + Date.now();
-      const row = document.createElement('tr');
-      row.id = tempId;
-      row.className = 'new-row';
-      row.innerHTML = `
-        <td><input type="text" id="addon-name-${tempId}" placeholder="請輸入加購名稱"></td>
-        <td><input type="number" id="addon-price-${tempId}" placeholder="0"></td>
-        <td class="table-actions">
-          <button class="btn btn-save" onclick="createAddon('${tempId}')">新增</button>
-          <button class="btn btn-secondary" onclick="cancelNewRow('${tempId}')">取消</button>
-        </td>
-      `;
-      tbody.prepend(row);
-      document.getElementById(`addon-name-${tempId}`).focus();
-    }
-
-    async function createAddon(tempId) {
-      const name = document.getElementById(`addon-name-${tempId}`).value.trim();
-      const price = document.getElementById(`addon-price-${tempId}`).value;
-      if (!name || !price) { alert('請填寫加購名稱與價格'); return; }
-
-      const { error } = await supabaseClient.from('add_ons').insert([{ name, price: Number(price) }]);
-      if (error) { alert('新增失敗：' + error.message); return; }
-      loadAddons();
-    }
-
-    // ---------- 手動新增預約 ----------
-    let manualSelectedStyle = null;
-    let manualSelectedAddons = [];
-    let manualSelectedTime = '';
-    let manualIsReturning = false;
-
-    function openManualBookingModal() {
-      document.getElementById('manualName').value = '';
-      document.getElementById('manualPhone').value = '';
-      document.getElementById('manualLine').value = '';
-      document.getElementById('manualDate').value = document.getElementById('adminDate').value || new Date().toISOString().split('T')[0];
-      manualSelectedStyle = null;
-      manualSelectedAddons = [];
-      manualSelectedTime = '';
-      manualIsReturning = false;
-      document.getElementById('manualDiscountBadge').style.display = 'none';
-
-      renderManualStyleOptions();
-      renderManualAddonOptions();
-      updateManualTotal();
-      loadManualSlots();
-
-      document.getElementById('manualBookingModal').style.display = 'flex';
-    }
-
-    function closeManualBookingModal() {
-      document.getElementById('manualBookingModal').style.display = 'none';
-    }
-
-    function renderManualStyleOptions() {
-      const c = document.getElementById('manualStyleOptions');
-      if (cachedStyles.length === 0) { c.innerHTML = '<p class="empty-note">尚無可選款式</p>'; return; }
-      c.innerHTML = cachedStyles.map(s => `
-        <div class="modal-option-item">
-          <label><input type="radio" name="manualStyleSelect" value="${s.id}" onchange="updateManualTotal()"> ${s.name}</label>
-          <span class="price">NT$ ${s.price}</span>
-        </div>
-      `).join('');
-    }
-
-    function renderManualAddonOptions() {
-      const c = document.getElementById('manualAddonOptions');
-      if (cachedAddons.length === 0) { c.innerHTML = '<p class="empty-note">無加購項目</p>'; return; }
-      c.innerHTML = cachedAddons.map(a => `
-        <div class="modal-option-item">
-          <label><input type="checkbox" class="manual-addon-checkbox" value="${a.id}" onchange="updateManualTotal()"> ${a.name}</label>
-          <span class="price">+ NT$ ${a.price}</span>
-        </div>
-      `).join('');
-    }
-
-    // 電話一填完，檢查是不是老客戶（有沒有其他有效預約紀錄），有的話自動打 9 折
-    async function checkManualReturning() {
-      const phone = document.getElementById('manualPhone').value.trim();
-      if (!phone || phone.length < 8) {
-        manualIsReturning = false;
-        document.getElementById('manualDiscountBadge').style.display = 'none';
-        updateManualTotal();
-        return;
-      }
-      const { data } = await supabaseClient.from('bookings').select('id').eq('customer_phone', phone).neq('status', 'cancelled');
-      manualIsReturning = !!(data && data.length > 0);
-      document.getElementById('manualDiscountBadge').style.display = manualIsReturning ? 'inline' : 'none';
-      updateManualTotal();
-    }
-
-    function updateManualTotal() {
-      let total = 0;
-      const styleId = document.querySelector('input[name="manualStyleSelect"]:checked')?.value;
-      manualSelectedStyle = cachedStyles.find(s => s.id === styleId) || null;
-      if (manualSelectedStyle) total += Number(manualSelectedStyle.price);
-
-      manualSelectedAddons = [];
-      document.querySelectorAll('.manual-addon-checkbox:checked').forEach(cb => {
-        const addon = cachedAddons.find(a => a.id === cb.value);
-        if (addon) { manualSelectedAddons.push(addon); total += Number(addon.price); }
+    async function cancelBooking(b) {
+      const buttons = [{ label: '返回', value: null }, { label: '取消預約', value: 'cancel', variant: 'danger' }];
+      if (b.line_user_id) buttons.push({ label: '取消並 LINE 通知客人', value: 'notify', variant: 'primary' });
+      const choice = await M.dialog({
+        title: '取消預約',
+        text: `${b.customer_name}\n${M.prettyDate(b.booking_date)} ${b.booking_time}｜${b.style_name}` +
+          (b.line_user_id ? '\n\n這位客人是從 LINE 預約的，可以順便通知她（會用掉 1 則推播額度）。' : ''),
+        buttons
       });
-
-      if (manualIsReturning) total = Math.round(total * 0.9);
-      document.getElementById('manualTotalPrice').innerText = total;
+      if (!choice) return;
+      const { error } = await db.from('bookings').update({ status: 'cancelled' }).eq('id', b.id);
+      if (error) { M.toast('取消失敗：' + error.message, 'error'); return; }
+      if (choice === 'notify') {
+        const ok = await M.linePush(b.line_user_id,
+          `【預約取消通知】\n${b.customer_name} 您好，您 ${b.booking_date} ${b.booking_time} 的預約已取消。\n如需重新預約或有任何問題，歡迎直接回覆訊息給我們 🙏`);
+        M.toast(ok ? '已取消並通知客人' : '已取消，但 LINE 通知沒有送出', ok ? 'success' : 'error');
+      } else M.toast('已取消預約', 'success');
+      loadDay(); loadMonth(); loadUpcoming();
     }
 
-    async function loadManualSlots() {
-      const date = document.getElementById('manualDate').value;
-      const container = document.getElementById('manualSlotsContainer');
-      if (!date) { container.innerHTML = '<p class="empty-note" style="grid-column:1/-1;">請先選日期</p>'; return; }
-      container.innerHTML = '<p class="empty-note" style="grid-column:1/-1;">載入中...</p>';
+    // =========================================================
+    // 未來 7 天 / 查詢 / 統計
+    // =========================================================
+    function overviewItem(b, showDate) {
+      const st = M.statusInfo(b.status);
+      return `<button type="button" class="ov-item" data-date="${esc(b.booking_date)}">
+          <b>${showDate ? esc(M.prettyDate(b.booking_date)) + ' ' : ''}${esc(b.booking_time)}</b>
+          <span>${esc(b.customer_name)}・${esc(b.style_name)}</span>
+          <span class="muted">${b.status && st.cls !== 'st-booked' ? esc(st.label) : 'NT$ ' + esc(b.total_price)}</span>
+        </button>`;
+    }
+    function bindOverview(el) {
+      el.onclick = e => {
+        const btn = e.target.closest('button[data-date]');
+        if (btn) { selectDate(btn.dataset.date); $('daySection').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      };
+    }
 
-      const { data: dbSchedules } = await supabaseClient.from('schedules').select('*').eq('date', date);
-      const { data: dbBookings } = await supabaseClient.from('bookings').select('booking_time').eq('booking_date', date).neq('status', 'cancelled');
+    async function loadUpcoming() {
+      const el = $('upcomingList');
+      const from = M.localDateStr();
+      const to = M.addDays(from, 6);
+      const { data, error } = await db.from('bookings').select('*')
+        .gte('booking_date', from).lte('booking_date', to).neq('status', 'cancelled');
+      if (error) { el.innerHTML = '<p class="empty-note">讀取失敗</p>'; return; }
+      const list = sortByTime(data || []);
+      if (!list.length) { el.innerHTML = '<p class="empty-note">未來 7 天沒有預約</p>'; return; }
+      const groups = {};
+      list.forEach(b => { (groups[b.booking_date] = groups[b.booking_date] || []).push(b); });
+      el.innerHTML = Object.keys(groups).map(d => `
+        <div class="ov-day">
+          <h3>${d === from ? '今天 ' : d === M.addDays(from, 1) ? '明天 ' : ''}${esc(M.prettyDate(d))}・${groups[d].length} 筆</h3>
+          ${groups[d].map(b => overviewItem(b, false)).join('')}
+        </div>`).join('');
+      bindOverview(el);
+    }
 
-      const blockedTimes = new Set();
-      (dbBookings || []).forEach(b => getBlockedSlots(b.booking_time).forEach(t => blockedTimes.add(t)));
+    async function searchCustomer(e) {
+      e.preventDefault();
+      const q = $('searchInput').value.trim();
+      const el = $('searchResults');
+      if (!q) { el.innerHTML = ''; return; }
+      el.innerHTML = '<p class="empty-note">查詢中...</p>';
+      const digits = M.normalizePhone(q);
+      let query = db.from('bookings').select('*').order('booking_date', { ascending: false }).limit(50);
+      query = digits.length >= 6 && /^[\d\s\-+]+$/.test(q)
+        ? (digits.length === 10 ? query.in('customer_phone', M.phoneVariants(q)) : query.ilike('customer_phone', `%${digits}%`))
+        : query.ilike('customer_name', `%${q.replace(/[%_]/g, '')}%`);
+      const { data, error } = await query;
+      if (error) { el.innerHTML = `<p class="empty-note">查詢失敗：${esc(error.message)}</p>`; return; }
+      if (!data || !data.length) { el.innerHTML = '<p class="empty-note">找不到符合的顧客</p>'; return; }
+      const valid = data.filter(b => b.status !== 'cancelled');
+      const returning = M.isReturningCustomer(data);
+      const first = data[0];
+      el.innerHTML = `
+        <div class="hint" style="margin-bottom:8px;">
+          <b>${esc(first.customer_name)}</b>　${esc(first.customer_phone)}${first.line_id ? '　LINE：' + esc(first.line_id) : ''}<br>
+          共 ${data.length} 筆紀錄（有效 ${valid.length} 筆）${returning ? '・<b>舊客</b>' : ''}
+        </div>
+        ${data.map(b => overviewItem(b, true)).join('')}`;
+      bindOverview(el);
+    }
 
-      const openSlots = DEFAULT_SLOTS.filter(time => {
-        const schedule = dbSchedules?.find(s => s.time_slot === time);
-        const isOff = !(schedule && schedule.is_available === true);
-        return !isOff && !blockedTimes.has(time);
-      });
+    function renderStats() {
+      $('statsTitle').textContent = `${A.calMonth + 1} 月統計`;
+      const all = A.monthBookings;
+      const valid = all.filter(b => b.status !== 'cancelled');
+      const revenue = valid.filter(b => b.status !== 'no_show').reduce((s, b) => s + (Number(b.total_price) || 0), 0);
+      const cancelled = all.length - valid.length;
+      const noShow = valid.filter(b => b.status === 'no_show').length;
+      const bySource = {};
+      valid.forEach(b => { const k = b.source || 'direct'; bySource[k] = (bySource[k] || 0) + 1; });
+      const max = Math.max(1, ...Object.values(bySource));
+      $('statsBox').innerHTML = `
+        <div class="stat-cards">
+          <div class="stat-card"><span class="v">${valid.length}</span><span class="k">預約數</span></div>
+          <div class="stat-card"><span class="v">${revenue.toLocaleString()}</span><span class="k">預估營收</span></div>
+          <div class="stat-card"><span class="v">${cancelled}／${noShow}</span><span class="k">取消／未到</span></div>
+        </div>
+        <div class="field-label" style="margin-top:0;">預約來源</div>
+        ${Object.keys(bySource).length ? Object.entries(bySource).sort((a, b) => b[1] - a[1]).map(([k, v]) => `
+          <div class="bar-row"><span>${esc(M.SOURCE_LABELS[k] || k)}</span><span class="bar"><i style="width:${Math.round(v / max * 100)}%"></i></span><span>${v}</span></div>`).join('')
+          : '<p class="empty-note">本月尚無預約</p>'}`;
+    }
 
-      if (openSlots.length === 0) {
-        container.innerHTML = '<p class="empty-note" style="grid-column:1/-1;">這天沒有可預約的時段</p>';
-        return;
+    // =========================================================
+    // 款式 / 加購
+    // =========================================================
+    const ITEM = {
+      style: { table: 'eyelash_styles', list: 'stylesList', label: '款式', key: 'styles' },
+      addon: { table: 'add_ons', list: 'addonsList', label: '加購項目', key: 'addons' }
+    };
+
+    async function loadCatalog() {
+      const [st, ad] = await Promise.all([
+        db.from('eyelash_styles').select('*').order('created_at'),
+        db.from('add_ons').select('*').order('created_at')
+      ]);
+      A.styles = st.data || [];
+      A.addons = ad.data || [];
+      renderItems('style');
+      renderItems('addon');
+    }
+
+    function renderItems(kind) {
+      const cfg = ITEM[kind];
+      const items = A[cfg.key];
+      const el = $(cfg.list);
+      el.innerHTML = items.length ? items.map(it => `
+        <div class="item-row" data-id="${esc(it.id)}">
+          <input type="text" value="${esc(it.name)}" aria-label="${cfg.label}名稱" data-f="name">
+          <input type="number" value="${esc(it.price)}" min="0" step="1" inputmode="numeric" aria-label="價格" data-f="price">
+          <div class="btn-group">
+            <button type="button" class="btn btn-save btn-sm" data-act="save">儲存</button>
+            <button type="button" class="btn btn-danger btn-sm" data-act="delete">刪除</button>
+          </div>
+        </div>`).join('') : `<p class="empty-note">尚無${cfg.label}</p>`;
+      el.onclick = e => {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn) return;
+        const row = btn.closest('.item-row');
+        const act = btn.dataset.act;
+        if (act === 'save') saveItem(kind, row);
+        if (act === 'delete') deleteItem(kind, row);
+        if (act === 'create') createItem(kind, row);
+        if (act === 'cancel-new') row.remove();
+      };
+    }
+
+    function readItemRow(row, label) {
+      const name = row.querySelector('[data-f="name"]').value.trim();
+      const priceRaw = row.querySelector('[data-f="price"]').value.trim();
+      const price = Number(priceRaw);
+      if (!name) { M.toast(`請填寫${label}名稱`, 'error'); return null; }
+      if (priceRaw === '' || !Number.isFinite(price) || price < 0 || !Number.isInteger(price)) { M.toast('價格請填 0 以上的整數', 'error'); return null; }
+      return { name, price };
+    }
+
+    async function saveItem(kind, row) {
+      const cfg = ITEM[kind];
+      const v = readItemRow(row, cfg.label);
+      if (!v) return;
+      const { error } = await db.from(cfg.table).update(v).eq('id', row.dataset.id);
+      if (error) { M.toast('更新失敗：' + error.message, 'error'); return; }
+      M.toast(`${cfg.label}已更新`, 'success');
+      loadCatalog();
+    }
+
+    async function deleteItem(kind, row) {
+      const cfg = ITEM[kind];
+      const name = row.querySelector('[data-f="name"]').value;
+      const ok = await M.confirmDialog(`刪除${cfg.label}`, `確定要刪除「${name}」嗎？\n已經預約的紀錄不受影響。`, '刪除', 'danger');
+      if (!ok) return;
+      const { error } = await db.from(cfg.table).delete().eq('id', row.dataset.id);
+      if (error) { M.toast('刪除失敗：' + error.message, 'error'); return; }
+      M.toast('已刪除', 'success');
+      loadCatalog();
+    }
+
+    function addItemRow(kind) {
+      const cfg = ITEM[kind];
+      const el = $(cfg.list);
+      const empty = el.querySelector('.empty-note');
+      if (empty) empty.remove();
+      const row = document.createElement('div');
+      row.className = 'item-row new-row';
+      row.innerHTML = `
+        <input type="text" placeholder="${cfg.label}名稱" aria-label="${cfg.label}名稱" data-f="name">
+        <input type="number" placeholder="價格" min="0" step="1" inputmode="numeric" aria-label="價格" data-f="price">
+        <div class="btn-group">
+          <button type="button" class="btn btn-save btn-sm" data-act="create">新增</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-act="cancel-new">取消</button>
+        </div>`;
+      el.prepend(row);
+      row.querySelector('input').focus();
+    }
+
+    async function createItem(kind, row) {
+      const cfg = ITEM[kind];
+      const v = readItemRow(row, cfg.label);
+      if (!v) return;
+      const { error } = await db.from(cfg.table).insert([v]);
+      if (error) { M.toast('新增失敗：' + error.message, 'error'); return; }
+      M.toast(`已新增${cfg.label}`, 'success');
+      loadCatalog();
+    }
+
+    // =========================================================
+    // 新增／修改預約彈窗
+    // =========================================================
+    function openBookingModal(b) {
+      MB.id = b ? b.id : null;
+      MB.original = b || null;
+      MB.time = b ? b.booking_time : '';
+      MB.returning = false;
+      $('bookingModalTitle').textContent = b ? '✏️ 修改預約' : '➕ 新增預約';
+      $('btnModalSave').textContent = b ? '儲存修改' : '確認新增';
+      $('mName').value = b ? b.customer_name : '';
+      $('mPhone').value = b ? b.customer_phone : '';
+      $('mLine').value = b ? (b.line_id || '') : '';
+      $('mNote').value = b ? (b.admin_note || '') : '';
+      $('mDate').value = b ? b.booking_date : A.date;
+      $('mAllowClosed').checked = false;
+      $('mPhoneError').textContent = '';
+
+      const styleSel = b ? (A.styles.find(s => String(s.id) === String(b.style_id)) || A.styles.find(s => s.name === b.style_name)) : null;
+      const missing = b && !styleSel ? `<p class="field-error">原本的款式「${esc(b.style_name)}」已刪除，請重新選擇</p>` : '';
+      $('mStyles').innerHTML = missing + (A.styles.length ? A.styles.map(s => `
+        <div class="opt-item"><label for="ms-${esc(s.id)}"><input type="radio" name="mStyle" id="ms-${esc(s.id)}" value="${esc(s.id)}" ${styleSel && styleSel.id === s.id ? 'checked' : ''}> ${esc(s.name)}</label>
+        <span class="price">NT$ ${esc(s.price)}</span></div>`).join('') : '<p class="empty-note">尚無款式</p>');
+
+      const addonIds = b ? (b.add_ons || []).map(a => String(a.id)) : [];
+      $('mAddons').innerHTML = A.addons.length ? A.addons.map(a => `
+        <div class="opt-item"><label for="ma-${esc(a.id)}"><input type="checkbox" class="m-addon" id="ma-${esc(a.id)}" value="${esc(a.id)}" ${addonIds.includes(String(a.id)) ? 'checked' : ''}> ${esc(a.name)}</label>
+        <span class="price">+ NT$ ${esc(a.price)}</span></div>`).join('') : '<p class="empty-note">無加購項目</p>';
+
+      updateModalTotal();
+      M.openModal('bookingModal');
+      loadModalSlots();
+      if (b) checkModalReturning();
+    }
+
+    async function checkModalReturning() {
+      const raw = $('mPhone').value.trim();
+      const token = ++MB.phoneToken;
+      MB.returning = false;
+      $('mPhoneError').textContent = raw && !M.isValidMobile(raw) ? '請輸入 09 開頭的 10 碼手機號碼' : '';
+      if (!M.isValidMobile(raw)) { updateModalTotal(); return; }
+      const { data } = await db.from('bookings').select('id, customer_name, line_id, booking_date, status').in('customer_phone', M.phoneVariants(raw)).order('booking_date', { ascending: false });
+      if (token !== MB.phoneToken) return;
+      MB.returning = M.isReturningCustomer(data || [], { excludeId: MB.id });
+      if (data && data.length && !MB.id) {
+        if (!$('mName').value) $('mName').value = data[0].customer_name || '';
+        if (!$('mLine').value) $('mLine').value = data[0].line_id || '';
       }
-
-      container.innerHTML = openSlots.map(time =>
-        `<div class="modal-slot-btn" onclick="selectManualSlot(this, '${time}')">${time}</div>`
-      ).join('');
+      updateModalTotal();
     }
 
-    function selectManualSlot(btn, time) {
-      document.querySelectorAll('#manualSlotsContainer .modal-slot-btn').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
-      manualSelectedTime = time;
+    function updateModalTotal() {
+      const sid = document.querySelector('input[name="mStyle"]:checked')?.value;
+      MB.style = A.styles.find(s => String(s.id) === sid) || null;
+      MB.addons = [...document.querySelectorAll('.m-addon:checked')].map(cb => A.addons.find(a => String(a.id) === cb.value)).filter(Boolean);
+      const { total } = M.calcTotal(MB.style, MB.addons, MB.returning);
+      $('mDiscountBadge').style.display = MB.returning ? 'inline' : 'none';
+      $('mTotal').textContent = total;
     }
 
-    async function saveManualBooking() {
-      const name = document.getElementById('manualName').value.trim();
-      const phone = document.getElementById('manualPhone').value.trim();
-      const line = document.getElementById('manualLine').value.trim();
-      const date = document.getElementById('manualDate').value;
+    function modalKeepTime(date) {
+      return MB.original && MB.original.booking_date === date ? MB.original.booking_time : null;
+    }
 
-      if (!name || !phone) { alert('請填寫姓名與電話'); return; }
-      if (!date || !manualSelectedTime) { alert('請選擇日期與時段'); return; }
-      if (!manualSelectedStyle) { alert('請選擇美睫款式'); return; }
+    async function loadModalSlots() {
+      const date = $('mDate').value;
+      const el = $('mSlots');
+      if (!date) { el.innerHTML = '<p class="empty-note" style="grid-column:1/-1;">請先選日期</p>'; return; }
+      el.innerHTML = '<p class="empty-note" style="grid-column:1/-1;">載入中...</p>';
+      const [sch, bk] = await Promise.all([
+        db.from('schedules').select('date, time_slot, is_available').eq('date', date),
+        db.from('bookings').select('id, booking_date, booking_time, status').eq('booking_date', date).neq('status', 'cancelled')
+      ]);
+      if (date !== $('mDate').value) return;
+      const allowClosed = $('mAllowClosed').checked;
+      const keep = modalKeepTime(date);
+      if (!keep && MB.original && MB.time === MB.original.booking_time) MB.time = '';
+      const slots = M.computeOpenSlots({ dateStr: date, schedules: sch.data || [], bookings: bk.data || [], excludeId: MB.id, keepTime: keep, includeClosed: allowClosed });
+      if (!slots.includes(MB.time)) MB.time = '';
+      if (!slots.length) { el.innerHTML = '<p class="empty-note" style="grid-column:1/-1;">這天沒有可預約的時段</p>'; return; }
+      el.innerHTML = slots.map(t => {
+        const s = (sch.data || []).find(x => x.time_slot === t);
+        const closed = !(s && s.is_available === true) && t !== keep;
+        return `<button type="button" class="modal-slot-btn${closed ? ' closed' : ''}${t === MB.time ? ' selected' : ''}" data-time="${t}" aria-pressed="${t === MB.time}" ${closed ? 'title="未開放的時段"' : ''}>${t}</button>`;
+      }).join('');
+      el.onclick = e => {
+        const btn = e.target.closest('button[data-time]');
+        if (!btn) return;
+        el.querySelectorAll('.modal-slot-btn').forEach(x => { x.classList.remove('selected'); x.setAttribute('aria-pressed', 'false'); });
+        btn.classList.add('selected');
+        btn.setAttribute('aria-pressed', 'true');
+        MB.time = btn.dataset.time;
+      };
+    }
 
-      const total = document.getElementById('manualTotalPrice').innerText;
+    async function saveBookingModal() {
+      if (MB.saving) return;
+      const name = $('mName').value.trim();
+      const phoneRaw = $('mPhone').value.trim();
+      const line = $('mLine').value.trim();
+      const date = $('mDate').value;
+      const note = $('mNote').value.trim();
+      if (!name) return M.toast('請填寫姓名', 'error');
+      if (!M.isValidMobile(phoneRaw)) { $('mPhoneError').textContent = '請輸入 09 開頭的 10 碼手機號碼'; return M.toast('手機號碼格式不正確', 'error'); }
+      if (!date || !MB.time) return M.toast('請選擇日期與時段', 'error');
+      if (!MB.style) return M.toast('請選擇美睫款式', 'error');
 
-      const { error } = await supabaseClient.from('bookings').insert([{
-        customer_name: name,
-        customer_phone: phone,
-        line_id: line,
-        booking_date: date,
-        booking_time: manualSelectedTime,
-        style_id: manualSelectedStyle.id,
-        style_name: manualSelectedStyle.name,
-        add_ons: manualSelectedAddons,
-        total_price: Number(total),
-        source: 'admin'
-      }]);
+      const btn = $('btnModalSave');
+      const label = btn.textContent;
+      MB.saving = true;
+      btn.disabled = true;
+      btn.textContent = '儲存中…';
+      try {
+        // 存檔前再檢查一次有沒有跟別的預約重疊
+        const { data: dayBk, error: e1 } = await db.from('bookings').select('id, booking_date, booking_time, status').eq('booking_date', date).neq('status', 'cancelled');
+        if (e1) { M.toast('讀取失敗：' + e1.message, 'error'); return; }
+        const keep = modalKeepTime(date);
+        if (MB.time !== keep && M.hasConflict(dayBk, MB.time, MB.id)) {
+          M.toast('這個時段會跟其他預約重疊（前後需各留 2 小時），請換一個時段', 'error', 5000);
+          loadModalSlots();
+          return;
+        }
+        await checkModalReturning();
+        const { total } = M.calcTotal(MB.style, MB.addons, MB.returning);
+        const phone = MB.original && MB.original.customer_phone === phoneRaw ? phoneRaw : M.normalizePhone(phoneRaw);
+        const row = {
+          customer_name: name, customer_phone: phone, line_id: line,
+          booking_date: date, booking_time: MB.time,
+          style_id: MB.style.id, style_name: MB.style.name,
+          add_ons: MB.addons, total_price: total
+        };
+        // 備註欄位還沒建立時，不要讓整筆預約存不進去
+        const withNote = note || (MB.original && MB.original.admin_note) ? { ...row, admin_note: note } : row;
 
-      if (error) { alert('新增失敗：' + error.message); return; }
+        let res = MB.id
+          ? await db.from('bookings').update(withNote).eq('id', MB.id)
+          : await db.from('bookings').insert([{ ...withNote, source: 'admin' }]);
+        if (res.error && withNote !== row && /admin_note/.test(res.error.message)) {
+          res = MB.id ? await db.from('bookings').update(row).eq('id', MB.id) : await db.from('bookings').insert([{ ...row, source: 'admin' }]);
+          if (!res.error) M.toast('預約已存，但備註沒存到：請先執行 setup.sql 的第 1 段', 'error', 6000);
+        }
+        if (res.error) { M.toast('儲存失敗：' + res.error.message, 'error'); return; }
 
-      alert('✅ 已手動新增預約！');
-      closeManualBookingModal();
-      loadScheduleAndBookings();
-      loadMonthCalendar();
+        M.toast(MB.id ? '✅ 預約已更新' : '✅ 已新增預約', 'success');
+        M.closeModal('bookingModal');
+        if (date !== A.date) selectDate(date); else { loadDay(); loadMonth(); }
+        loadUpcoming();
+      } finally {
+        MB.saving = false;
+        btn.disabled = false;
+        btn.textContent = label;
+      }
     }
   </script>
 </body>
