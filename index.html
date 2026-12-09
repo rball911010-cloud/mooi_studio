@@ -173,7 +173,7 @@
       width: 100%;
       border-radius: 11px;
       border: 2px solid var(--line);
-      padding: 5px 2px;
+      padding: 5px 0;
       cursor: pointer;
       background: #FFFCFB;
       display: flex;
@@ -185,7 +185,7 @@
     .calendar-day:disabled { cursor: default; }
     .calendar-day.empty { visibility: hidden; cursor: default; }
     .calendar-day .day-num { font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 13px; color: var(--ink); }
-    .calendar-day .day-status { font-size: 9.5px; margin-top: auto; font-weight: 700; }
+    .calendar-day .day-status { font-size: 9px; letter-spacing: -0.02em; margin-top: auto; font-weight: 700; line-height: 1.25; text-align: center; white-space: pre-line; }
     .calendar-day.today { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(224,164,88,0.25); }
     .calendar-day.cal-unavailable { background: var(--coral-tint); border-color: var(--coral); }
     .calendar-day.cal-unavailable .day-status { color: #B04A3F; }
@@ -397,6 +397,13 @@
     .btn-mini-danger { background: var(--coral-tint); color: #B04A3F; }
     .h-locked { font-size: 12px; color: var(--ink-soft); margin-top: 6px; }
     .center { text-align: center; margin-top: 14px; }
+
+    /* 小螢幕：月曆格子加寬，讓「無可預約」放得下一行 */
+    @media (max-width: 430px) {
+      body { padding: 24px 14px 50px; }
+      .card { padding: 22px 14px; }
+      .calendar-grid { gap: 3px; }
+    }
   </style>
 </head>
 <body>
@@ -683,8 +690,8 @@
       const bookings = data.bookings.filter(b => b.booking_date === dateStr);
       const slots = M.computeOpenSlots({ dateStr, schedules, bookings, excludeId: opt.excludeId, keepTime: isKeep ? opt.keepTime : null });
       if (slots.length) return { cls: 'cal-open', label: '可預約', clickable: true };
-      if (!M.hasAnyOpenSchedule(schedules)) return { cls: 'cal-closed', label: '休息', clickable: false, aria: '未開放' };
-      return { cls: 'cal-unavailable', label: '已額滿', clickable: false };
+      // 不管是沒開放還是被訂滿，客人端一律只顯示「無可預約時段」
+      return { cls: 'cal-unavailable', label: '無可預約\n時段', clickable: false, aria: '無可預約時段' };
     }
 
     function shiftMonth(obj, delta) {
